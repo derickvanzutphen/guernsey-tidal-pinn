@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite it as below."
+title: "Tidal currents around Guernsey from tide gauges alone: a physics-informed neural network"
+authors:
+  - family-names: "van Zutphen"
+    given-names: "Derick"
+date-released: 2026-12-16
+license: MIT
+repository-code: "https://github.com/derickvanzutphen/guernsey-tidal-pinn"
+keywords:
+  - physics-informed neural networks
+  - tides
+  - shallow-water equations
+  - Channel Islands

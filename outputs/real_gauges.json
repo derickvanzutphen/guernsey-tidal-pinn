@@ -1,0 +1,50 @@
+{
+  "St Helier, Jersey": {
+    "ioc_code": "jers",
+    "sensor": "bub",
+    "hours_compared": 3626,
+    "model_cell": [
+      49.18918991088867,
+      -2.1212120056152344
+    ],
+    "model_cell_distance_km": 1.03,
+    "observed_range_m": 11.5,
+    "rms_difference_total_m": 0.249,
+    "rms_difference_tide_only_m": 0.235,
+    "correlation": 0.9953,
+    "M2_amplitude_m": {
+      "gauge": 3.171,
+      "model": 3.221
+    },
+    "M2_phase_difference_deg": -3.8,
+    "S2_amplitude_m": {
+      "gauge": 1.345,
+      "model": 1.345
+    },
+    "S2_phase_difference_deg": -4.4
+  },
+  "Dielette, France": {
+    "ioc_code": "diel",
+    "sensor": "rad",
+    "hours_compared": 8722,
+    "model_cell": [
+      49.55405044555664,
+      -1.8484840393066406
+    ],
+    "model_cell_distance_km": 0.95,
+    "observed_range_m": 9.56,
+    "rms_difference_total_m": 0.268,
+    "rms_difference_tide_only_m": 0.248,
+    "correlation": 0.9925,
+    "M2_amplitude_m": {
+      "gauge": 2.772,
+      "model": 2.738
+    },
+    "M2_phase_difference_deg": -5.5,
+    "S2_amplitude_m": {
+      "gauge": 1.129,
+      "model": 1.135
+    },
+    "S2_phase_difference_deg": -6.2
+  }
+}

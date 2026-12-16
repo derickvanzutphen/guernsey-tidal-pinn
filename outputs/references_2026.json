@@ -1,0 +1,61 @@
+{
+  "harmonic oracle (fitted to TRUE currents; upper bound)": {
+    "h_rmse_ungauged_m": 0.18348850103549427,
+    "u_rmse_ms": 0.04478975179364092,
+    "v_rmse_ms": 0.052233186578308104,
+    "vector_rmse_ms": 0.06880717728449777,
+    "speed_rmse_ms": 0.058857766462511785,
+    "relative_vector_error": 0.08246291983754461,
+    "sites": {
+      "Little Russel": {
+        "peak_speed_true_ms": 1.8773430229520252,
+        "peak_speed_pred_ms": 1.9283309219032467,
+        "mean_cubed_speed_error_pct": 0.28560851736864834
+      },
+      "Big Russel": {
+        "peak_speed_true_ms": 2.376470102996297,
+        "peak_speed_pred_ms": 2.489155974592429,
+        "mean_cubed_speed_error_pct": 0.3697376606106786
+      },
+      "Alderney Race": {
+        "peak_speed_true_ms": 3.459463710490721,
+        "peak_speed_pred_ms": 3.6043494292474683,
+        "mean_cubed_speed_error_pct": 0.5347855424841594
+      },
+      "The Swinge": {
+        "peak_speed_true_ms": 3.3011682759235583,
+        "peak_speed_pred_ms": 3.387405982290643,
+        "mean_cubed_speed_error_pct": 0.4595174119244504
+      }
+    }
+  },
+  "no current (u = v = 0)": {
+    "u_rmse_ms": 0.5749491368387324,
+    "v_rmse_ms": 0.6046976246115114,
+    "vector_rmse_ms": 0.8344014184805821,
+    "speed_rmse_ms": 0.8344014184805822,
+    "relative_vector_error": 0.9999999999999999,
+    "sites": {
+      "Little Russel": {
+        "peak_speed_true_ms": 1.8773430229520252,
+        "peak_speed_pred_ms": 0.0,
+        "mean_cubed_speed_error_pct": -100.0
+      },
+      "Big Russel": {
+        "peak_speed_true_ms": 2.376470102996297,
+        "peak_speed_pred_ms": 0.0,
+        "mean_cubed_speed_error_pct": -100.0
+      },
+      "Alderney Race": {
+        "peak_speed_true_ms": 3.459463710490721,
+        "peak_speed_pred_ms": 0.0,
+        "mean_cubed_speed_error_pct": -100.0
+      },
+      "The Swinge": {
+        "peak_speed_true_ms": 3.3011682759235583,
+        "peak_speed_pred_ms": 0.0,
+        "mean_cubed_speed_error_pct": -100.0
+      }
+    }
+  }
+}

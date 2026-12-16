@@ -1,0 +1,20 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.remember/
+.claude/
+# old DeepSeek-era code and data, kept locally only
+legacy/
+# large data: re-download with the commands in README.md
+data/*.nc
+data/*.npz
+# trained models and run logs (metrics and figures are kept)
+outputs/**/*.pt
+outputs/*.log
+# raw downloads for the real-gauge check (re-fetch with 08_check_real_gauges.py --download)
+data/real_gauges/
+.playwright-mcp/
+# personal notes (CV, interviews): never published
+private/

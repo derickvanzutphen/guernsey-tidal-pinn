@@ -1,0 +1,61 @@
+{
+  "harmonic oracle (fitted to TRUE currents; upper bound)": {
+    "h_rmse_ungauged_m": 0.2173634635602184,
+    "u_rmse_ms": 0.04487475560449922,
+    "v_rmse_ms": 0.04811994176729043,
+    "vector_rmse_ms": 0.06579720728306754,
+    "speed_rmse_ms": 0.05615132559510103,
+    "relative_vector_error": 0.08097077211314324,
+    "sites": {
+      "Little Russel": {
+        "peak_speed_true_ms": 1.8393659455607225,
+        "peak_speed_pred_ms": 1.889396912545005,
+        "mean_cubed_speed_error_pct": -2.0771114135958206
+      },
+      "Big Russel": {
+        "peak_speed_true_ms": 2.3669545035835164,
+        "peak_speed_pred_ms": 2.5068984344305743,
+        "mean_cubed_speed_error_pct": 0.9533147886400771
+      },
+      "Alderney Race": {
+        "peak_speed_true_ms": 3.4672449317589833,
+        "peak_speed_pred_ms": 3.6500203333308074,
+        "mean_cubed_speed_error_pct": -0.00691980689106207
+      },
+      "The Swinge": {
+        "peak_speed_true_ms": 3.3015776763422164,
+        "peak_speed_pred_ms": 3.4024414309242954,
+        "mean_cubed_speed_error_pct": 0.13444676580797668
+      }
+    }
+  },
+  "no current (u = v = 0)": {
+    "u_rmse_ms": 0.5575090487575363,
+    "v_rmse_ms": 0.5911933722711817,
+    "vector_rmse_ms": 0.8126044196679617,
+    "speed_rmse_ms": 0.8126044196679617,
+    "relative_vector_error": 1.0,
+    "sites": {
+      "Little Russel": {
+        "peak_speed_true_ms": 1.8393659455607225,
+        "peak_speed_pred_ms": 0.0,
+        "mean_cubed_speed_error_pct": -100.0
+      },
+      "Big Russel": {
+        "peak_speed_true_ms": 2.3669545035835164,
+        "peak_speed_pred_ms": 0.0,
+        "mean_cubed_speed_error_pct": -100.0
+      },
+      "Alderney Race": {
+        "peak_speed_true_ms": 3.4672449317589833,
+        "peak_speed_pred_ms": 0.0,
+        "mean_cubed_speed_error_pct": -100.0
+      },
+      "The Swinge": {
+        "peak_speed_true_ms": 3.3015776763422164,
+        "peak_speed_pred_ms": 0.0,
+        "mean_cubed_speed_error_pct": -100.0
+      }
+    }
+  }
+}

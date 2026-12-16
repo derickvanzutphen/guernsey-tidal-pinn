@@ -1,0 +1,9 @@
+# Tested with Python 3.14 on CPU. Any recent versions should work.
+numpy>=2.0
+xarray>=2024.1
+pandas>=2.0
+netCDF4>=1.6
+torch>=2.2          # CPU build is enough: pip install torch --index-url https://download.pytorch.org/whl/cpu
+matplotlib>=3.8
+pytest>=8           # only for `python -m pytest tests`
+copernicusmarine>=2.0   # only for downloading the data

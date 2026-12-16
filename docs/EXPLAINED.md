@@ -1,0 +1,232 @@
+# How this project works, in plain English
+
+This is the long version of the README, for anyone (including future me) who
+wants to understand every step without reading the code first.
+
+## 1. The question
+
+Around Guernsey the tide rises and falls by up to 10 metres, and the water
+races through the channels between the islands: the Little Russel (between
+Guernsey and Herm), the Big Russel (between Herm and Sark), the Swinge and the
+Alderney Race, one of the fastest tidal streams in Europe.
+
+Knowing **how fast the water flows** matters for boats, for search and rescue,
+for pollution spills and for tidal energy. But currents are hard to measure:
+a current meter (an ADCP) is expensive and only tells you about one spot.
+**Sea level** is easy to measure: tide gauges are cheap and sit in every harbour.
+
+So the question is: **if I only know the sea level at a few places, can I work
+out the currents everywhere?**
+
+## 2. Why sea level tells you anything about currents
+
+Two pieces of physics connect them. These are the *shallow-water equations*:
+
+1. **Slopes push water (momentum).** If the sea surface is higher in one place
+   than another, gravity pushes the water downhill. The Earth's rotation
+   (Coriolis) bends the flow to the right, and friction with the sea bed slows it.
+2. **Water can't appear or disappear (mass).** If more water flows into an area
+   than out of it, the sea level there must rise.
+
+So the *shape* of the sea surface, and how it changes, contains information
+about the currents. The catch: a few tide gauges tell you the sea level at a
+few points only, not the full shape of the surface. Something has to fill in
+the gaps, and that something should obey the physics.
+
+## 3. The data
+
+* **The "truth":** the Copernicus Marine AMM15 model, an official operational
+  ocean model of the North-West European shelf at 1.5 km resolution. I use its
+  hourly sea level and depth-averaged currents for 2025 and January to November
+  2026, on a 52 x 34 grid around the Channel Islands (1,713 sea cells).
+* **Why a model and not real measurements?** Real current measurements
+  everywhere don't exist. A model gives a complete, consistent "answer sheet",
+  so every method can be marked fairly. To check the answer sheet is realistic,
+  `08_check_real_gauges.py` compares it with two **real** tide gauges (St Helier
+  in Jersey and Dielette in France): the match is very close (correlation 0.99+,
+  main tide within 2% in height, about 10 minutes early in timing).
+* **The "gauges":** I pretend there are tide gauges at a handful of grid cells
+  and hide everything else. Each method only gets sea level at those cells,
+  January to September 2025, plus the water depth everywhere. **It never sees a
+  single current measurement.**
+* **The tests:** predict the currents in every cell, every hour, in
+  October to December 2025 (the future) and in all of 2026 (a whole year the
+  methods never saw), and compare with the truth.
+
+## 4. How tides are described: constituents
+
+The tide is the sum of many regular waves caused by the Moon and the Sun. Each
+one is called a *constituent* and has a fixed period. The biggest here is M2,
+the main lunar tide (12 h 25 min). S2 is the solar one (12 h); when M2 and S2
+line up you get spring tides, when they cancel you get neaps. There are also
+daily ones (K1, O1) and shallow-water "overtides" (M4, M6) that make the tide
+lopsided.
+
+At any one place, each constituent is fully described by two numbers: its
+**amplitude** (how big) and its **phase** (when it peaks). This project uses 21
+constituents. Fitting them to a record of sea level is called *harmonic
+analysis*, and it's how tide tables are made.
+
+## 5. The classical method (the baseline to beat)
+
+1. **Harmonic analysis at each gauge:** fit the 21 constituents.
+2. **Interpolate across the map:** spread each constituent's amplitude and phase
+   between the gauges with a smooth surface (a thin-plate spline, or a simple
+   quadratic surface).
+3. **Turn slopes into currents:** for each constituent, solve the simplified
+   (linear) momentum equation, which says how a sea-surface slope that rises and
+   falls at a known frequency drives a current, with Coriolis and friction.
+
+This is the "sensible engineer" approach, and it's a fair opponent: it uses the
+same physics, just simplified, and the same gauge data.
+
+## 6. The PINN
+
+A **neural network** is a flexible function with many adjustable numbers
+(weights) that are tuned during training. A **physics-informed** neural network
+(PINN) is trained to match the data *and* to obey physical equations at the same
+time.
+
+### What the network does
+
+* **Input:** a position (x, y) on the map.
+* **Output:** the 21-constituent tidal description *at that position*: for sea
+  level, east-west current and north-south current, a mean value plus an
+  amplitude and phase for each constituent (3 x 43 = 129 numbers).
+* To get the value at a time t, those numbers are combined with the known
+  constituent waves, exactly like a tide table.
+
+This design means the network only has to learn the *map* of the tide. Time is
+handled exactly, so it can predict next week or next year.
+
+Under the hood: the position goes through *random Fourier features* (sines and
+cosines at many scales, which helps a network draw sharp detail), then a
+4-layer network of 256 units each.
+
+### How it's trained (the loss)
+
+Each training step scores the network on these things and nudges the weights to
+reduce the total (6,000 steps, about 25 minutes on a laptop):
+
+| Part | What it checks | Where |
+|---|---|---|
+| Data | predicted sea level matches the gauges | at the gauge cells, Jan-Sep 2025 |
+| Momentum | slopes, Coriolis, friction and the currents balance | 2,048 random points in space and time, new ones every step |
+| Mass | water is conserved | same random points |
+| Coast | no water flows into the land | 1,024 random points on coastlines; **switched off** in the final version (see section 7) |
+
+The physics terms use **automatic differentiation**: the network is a formula,
+so PyTorch can compute exact slopes (like dh/dx) of its output, which is what
+the equations need. The sea-bed depth enters through a smooth version of the
+depth map, so the slope of the sea bed counts too.
+
+### Why the physics matters: the "data-only" test
+
+I trained the exact same network with the physics switched off. It matches the
+gauges perfectly (that's all it's asked to do) but produces nonsense between
+them: a sea-level error of 1.6-1.9 m away from the gauges, against about 0.22 m
+for the PINN. And without the physics it has no reason to output any current
+at all. **The physics is what turns 25 numbers into a map.**
+
+## 7. What went wrong on the way (and what fixed it)
+
+* **Collapse to "no flow".** With the physics weighted strongly, the network
+  found a lazy answer: a flat sea and no currents satisfies the equations
+  perfectly. Fix: start the network at zero, train on the gauges first (300
+  steps), then fade the physics in over 300 more steps.
+* **The mass equation fights the truth.** I checked how well the *truth itself*
+  obeys the equations on this grid. Momentum: very well (about 6% error in open
+  water). Mass: badly (about 50% error in open water, about 240% next to coasts).
+  The likely reason is that Copernicus re-grids its model from its own rotated
+  grid onto a regular latitude-longitude grid, which breaks exact water
+  conservation. Forcing strict mass conservation then pulls the PINN *away* from
+  the answer sheet, so the mass term is weighted very lightly.
+* **The coastline rule blocked the channels.** On a 1.5 km grid the coastline is
+  a staircase of square cells, so "no flow into the land" pointed the wrong way
+  along diagonal coasts and choked the narrow Little Russel. Switching that rule
+  off was the single biggest improvement: the predicted Little Russel peak went
+  from 0.73 to 1.33 m/s, and the overall error dropped too.
+* **Tuning, honestly.** I tried eleven settings, all on *one* gauge layout and
+  only scored on Oct-Dec 2025, then froze them before running the other layouts
+  and 2026. The ones that made things worse are written down too
+  ([`outputs/tuning.md`](../outputs/tuning.md)): a much stronger momentum term
+  stopped the network fitting the gauges; switching mass conservation off *or*
+  making it stronger both hurt; finer spatial detail hurt. Training twice as long
+  barely changed the overall error but pushed the channel peaks up a lot.
+* **A bug in the first version.** The first (DeepSeek-written) version left the
+  sea-bed slope out of the mass equation. A unit test now checks the physics code
+  against an independent finite-difference calculation.
+
+## 8. Results, in plain English
+
+Measured as the typical size of the current error, over every sea cell and every
+hour (RMS of the velocity error, in m/s). For scale, the currents here regularly
+reach 2-3.5 m/s, and guessing "no current at all" scores about 0.81 m/s.
+
+* With **25 random gauges**, the PINN's error is about **0.29-0.32 m/s**; the
+  classical method's is **0.56-0.71 m/s**. Roughly half.
+* With **50 gauges**: 0.28 vs 0.61. With **10 gauges**: 0.41 vs 0.56, a smaller win.
+* With the **5 island harbours** (the realistic case): the classical method
+  falls apart (1.61 m/s, worse than guessing zero) because it has to guess the
+  edges of the map from 5 points clustered in the middle. The PINN stays sane
+  (0.51 m/s), mainly by predicting gentle currents where it has no information.
+* On **2026**, a year no method saw, the results are almost identical. The
+  model hasn't just memorised 2025.
+* Training the network again from two other random starting points changes the
+  answer by less than 0.01 m/s, so it isn't a lucky run.
+* **Sea level** away from the gauges: the PINN and the classical method are both
+  at about 0.22 m, which is the floor: the leftover is weather (storm surges),
+  which no tide method can predict.
+
+### What it still gets wrong
+
+* **Peak speeds in the narrow channels are still too low.** With 25 or more
+  gauges, the PINN gets about 80-85% of the true peak speed in the Little Russel
+  and the Alderney Race, about 70% in the Big Russel and 60-70% in the Swinge
+  (much less with only the five harbour gauges). Before tuning it got almost
+  nothing in the Little Russel; switching off the coastline rule fixed most of
+  that. Channel speed-ups are exactly what the mass equation would teach it, and
+  that's the equation the data won't let it use properly.
+* **The truth is a model.** It matches real gauges well for sea level, but the
+  currents haven't been checked against real current meters.
+
+## 9. Questions people will ask
+
+**Why not just train a normal neural network on current data?**
+Because the whole point is that current data doesn't exist in most places. The
+network never sees currents: it infers them from sea level plus physics.
+
+**Isn't the classical method using physics too?**
+Yes, the simplified linear version. The PINN uses the full nonlinear equations
+(including the terms that make currents speed up and spin off headlands), and
+it fits the sea level and the currents *together*, so each constrains the
+other. The classical method fits sea level first and then derives currents,
+so any error in the sea-level map goes straight into the currents.
+
+**How do you know the PINN isn't just lucky?**
+Six gauge layouts, including three different random sets of 25; three
+different random starts for the network on the same layout; a test period in
+the future (Oct-Dec 2025) and a whole unseen year (2026). The settings were
+tuned on one layout only and kept fixed for the others.
+
+**Why is the mass equation weighted so lightly? Isn't that cheating?**
+It's the opposite: I measured that the "truth" data itself doesn't satisfy that
+equation on this grid. Enforcing it strictly would make the model disagree with
+the truth for reasons that have nothing to do with the ocean. This is one of
+the more interesting findings: it's a known risk with re-gridded model data.
+
+**What would you do next?**
+Use the model's native-grid data (so mass conservation holds), validate the
+currents against real current-meter data, and try real harbour tide gauges
+(St Peter Port) as the inputs.
+
+## 10. Glossary
+
+* **Depth-averaged current:** the water speed averaged from the surface to the
+  sea bed (what the shallow-water equations describe).
+* **RMS / RMSE:** root-mean-square error, a "typical size" of the error that
+  punishes big misses more than small ones.
+* **Collocation points:** the random points where the physics is checked.
+* **Harmonic oracle:** a harmonic fit to the *true* currents, the best any
+  tide-only method could possibly do (about 0.07 m/s; what's left is weather).
+* **Ablation:** removing one ingredient (here, the physics) to show it matters.

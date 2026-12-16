@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tidal currents around the Channel Islands, from tide gauges alone</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="A physics-informed neural network reconstructs tidal currents around Guernsey from sea level at a few tide gauges.">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b121c;
+    --panel: #111b28;
+    --line: #22303f;
+    --text: #e8edf2;
+    --text-2: #9aa7b4;
+    --accent: #7fc0f5;
+    --land: #4d473f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1320px; margin: 0 auto; padding: 32px 20px 56px; }
+  h1 { font-size: 26px; line-height: 1.25; margin: 0 0 6px; font-weight: 650; letter-spacing: -0.01em; }
+  .lede { color: var(--text-2); margin: 0 0 24px; max-width: 760px; }
+  .lede strong { color: var(--text); font-weight: 600; }
+
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-bottom: 16px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { background: transparent; color: var(--text-2); border: 0; padding: 7px 14px; font: inherit; cursor: pointer; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button[aria-pressed="true"] { background: #1c2b3c; color: var(--text); }
+  .play { background: #1c2b3c; color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+          padding: 7px 14px; font: inherit; cursor: pointer; min-width: 84px; }
+  .time { display: flex; align-items: center; gap: 12px; flex: 1 1 340px; }
+  .time input { flex: 1; accent-color: var(--accent); }
+  .time output { font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; min-width: 190px; }
+
+  .maps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 900px) { .maps { grid-template-columns: 1fr; max-width: 460px; } }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 12px 10px; }
+  .card h2 { font-size: 15px; font-weight: 600; margin: 0; }
+  .card .sub { color: var(--text-2); font-size: 13px; margin: 2px 0 10px; font-variant-numeric: tabular-nums; min-height: 1.5em; }
+  .stage { position: relative; width: 100%; }
+  .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+  .stage canvas.base { position: relative; display: block; }
+
+  .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 28px; margin: 14px 0 0; color: var(--text-2); font-size: 13px; }
+  .ramp { display: inline-flex; align-items: center; gap: 8px; }
+  .ramp i { display: inline-block; width: 180px; height: 10px; border-radius: 5px; }
+  .tri { display: inline-block; width: 0; height: 0; border-left: 6px solid transparent; border-right: 6px solid transparent;
+         border-bottom: 10px solid #ffffff; vertical-align: -1px; margin-right: 6px; }
+
+  #tip { position: fixed; pointer-events: none; background: #0e1722; border: 1px solid #33465a; border-radius: 8px;
+         padding: 8px 10px; font-size: 13px; line-height: 1.45; display: none; z-index: 10; font-variant-numeric: tabular-nums; }
+  #tip b { font-weight: 600; }
+  #tip .k { color: var(--text-2); display: inline-block; min-width: 74px; }
+
+  section.more { margin-top: 36px; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 32px; }
+  @media (max-width: 900px) { section.more { grid-template-columns: 1fr; } }
+  .more h3 { font-size: 16px; margin: 0 0 8px; font-weight: 600; }
+  .more p { color: var(--text-2); margin: 0 0 10px; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 14px; }
+  th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); }
+  th { color: var(--text-2); font-weight: 500; }
+  td.num, th.num { text-align: right; }
+  a { color: var(--accent); }
+  .foot { color: var(--text-2); font-size: 12.5px; margin-top: 28px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tidal currents around the Channel Islands, from tide gauges alone</h1>
+  <p class="lede">The neural network only ever saw <strong>sea level at the gauges</strong> (white triangles),
+    plus the laws of shallow-water physics. It never saw a current measurement. Here it reconstructs the flow
+    through a spring tide, next to the official ocean model and a classical method that had the same inputs.</p>
+
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Gauge layout" id="layouts"></div>
+    <button class="play" id="play" type="button">Pause</button>
+    <label class="time">
+      <span class="visually-hidden" style="position:absolute;left:-9999px">Time</span>
+      <input type="range" id="slider" min="0" max="24" step="0.01" value="0" aria-label="Hour of the tidal cycle">
+      <output id="clock" for="slider"></output>
+    </label>
+  </div>
+
+  <div class="maps" id="maps"></div>
+
+  <div class="legend">
+    <span class="ramp">0 <i id="rampbar"></i> 3.5+ m/s current speed</span>
+    <span><span class="tri"></span>tide gauge used as input</span>
+    <span>Moving lines follow the flow. Hover a map to compare the three at one spot.</span>
+  </div>
+
+  <section class="more">
+    <div>
+      <h3>What you're looking at</h3>
+      <p><b>Left:</b> the Copernicus AMM15 ocean model (1.5 km grid), used as the answer sheet.
+        <b>Middle:</b> the physics-informed neural network (PINN). It maps each position to the 21 tidal
+        constituents of sea level and current, and is trained to fit the gauges while obeying the
+        shallow-water equations (momentum and mass conservation). <b>Right:</b> the classical approach: harmonic analysis at
+        each gauge, smooth interpolation, then currents from the linearised momentum equations.</p>
+      <p>The PINN gets the pattern right but is still too gentle at the fastest spots: with 25
+        gauges it reaches about 70-85% of the true peak speed in the Russels and the Alderney Race.
+        With only five harbour gauges, the PINN is gentler still, and the classical method
+        has to extrapolate to the edges of the map and overshoots badly.</p>
+    </div>
+    <div>
+      <h3>Over the whole test period (Oct&ndash;Dec 2025)</h3>
+      <table id="scores" aria-label="Current error over the test period">
+        <thead><tr><th>Gauges</th><th class="num">PINN</th><th class="num">Classical</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p style="margin-top:10px">RMS error of the current vector over every sea cell and hour, in m/s.
+        Predicting no current at all scores 0.81 m/s. Results on a whole unseen year (2026) are almost identical.</p>
+    </div>
+  </section>
+
+  <p class="foot">Data: E.U. Copernicus Marine Service Information (NWSHELF_ANALYSISFORECAST_PHY_004_013).
+    Code, method and full results: see the project README.</p>
+</main>
+<div id="tip" role="status"></div>
+
+<script src="demo_data.js"></script>
+<script>
+(function () {
+  "use strict";
+  const D = window.TIDE_DEMO;
+  if (!D) { document.getElementById("maps").textContent = "demo_data.js is missing: run 09_make_demo.py"; return; }
+
+  const NY = D.lat.length, NX = D.lon.length, N = D.rows.length, T = D.hours;
+  const latMid = (D.lat[0] + D.lat[NY - 1]) / 2;
+  const KM_X = 111.32 * Math.cos(latMid * Math.PI / 180) * (D.lon[1] - D.lon[0]);
+  const KM_Y = 111.32 * (D.lat[1] - D.lat[0]);
+  const VMAX = 3.5;
+
+  // ---- unpack fields into dense (frame, ny*nx) grids, NaN on land ----
+  function unpack(b64) {
+    const bin = atob(b64), q = new Int8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) q[i] = (bin.charCodeAt(i) << 24) >> 24;
+    const U = [], V = [];
+    for (let f = 0; f < T; f++) {
+      const u = new Float32Array(NY * NX).fill(NaN), v = new Float32Array(NY * NX).fill(NaN);
+      for (let k = 0; k < N; k++) {
+        const g = D.rows[k] * NX + D.cols[k], o = (f * N + k) * 2;
+        u[g] = q[o] * D.step; v[g] = q[o + 1] * D.step;
+      }
+      U.push(u); V.push(v);
+    }
+    return { U, V };
+  }
+  const fields = {};
+  for (const key in D.fields) fields[key] = unpack(D.fields[key]);
+
+  // ---- colour ramp: one hue, dark (slow) to light (fast) ----
+  const STOPS = [[0, [16, 33, 58]], [0.15, [18, 64, 110]], [0.3, [22, 99, 166]], [0.5, [47, 143, 214]],
+                 [0.72, [116, 185, 236]], [1, [222, 239, 252]]];
+  function ramp(x) {
+    x = Math.max(0, Math.min(1, x));
+    for (let i = 1; i < STOPS.length; i++) {
+      if (x <= STOPS[i][0]) {
+        const [a, ca] = STOPS[i - 1], [b, cb] = STOPS[i], w = (x - a) / (b - a);
+        return [0, 1, 2].map(j => Math.round(ca[j] + w * (cb[j] - ca[j])));
+      }
+    }
+    return STOPS[STOPS.length - 1][1];
+  }
+  document.getElementById("rampbar").style.background =
+    "linear-gradient(90deg," + STOPS.map(([p, c]) => `rgb(${c}) ${p * 100}%`).join(",") + ")";
+  const LAND = [77, 71, 63];
+  const PLACES = [["Guernsey", 49.405, -2.59, "center"], ["Herm", 49.49, -2.445, "center"],
+                  ["Sark", 49.405, -2.36, "center"], ["Alderney", 49.755, -2.19, "center"],
+                  ["Jersey", 49.275, -2.12, "center"]];
+
+  // ---- state ----
+  const layoutKeys = Object.keys(D.layouts);
+  let layout = layoutKeys[0];
+  let t = 0, playing = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let hover = null;   // grid index under the pointer
+
+  // ---- build the three map cards ----
+  const PANELS = [
+    { id: "truth", title: "Ocean model (the answer sheet)", key: () => "truth" },
+    { id: "pinn", title: "Physics-informed neural network", key: () => layout + "/pinn" },
+    { id: "classical", title: "Classical method", key: () => layout + "/classical" },
+  ];
+  const mapsEl = document.getElementById("maps");
+  for (const p of PANELS) {
+    const card = document.createElement("div");
+    card.className = "card";
+    card.innerHTML = `<h2>${p.title}</h2><div class="sub"></div><div class="stage">
+      <canvas class="base"></canvas><canvas class="trails"></canvas><canvas class="top"></canvas></div>`;
+    mapsEl.appendChild(card);
+    p.sub = card.querySelector(".sub");
+    p.stage = card.querySelector(".stage");
+    [p.base, p.trails, p.top] = card.querySelectorAll("canvas");
+    p.img = document.createElement("canvas");
+    p.img.width = NX; p.img.height = NY;
+    p.imgData = p.img.getContext("2d").createImageData(NX, NY);
+    p.particles = [];
+  }
+
+  // ---- layout buttons and score table ----
+  const segEl = document.getElementById("layouts");
+  const tbody = document.querySelector("#scores tbody");
+  for (const k of layoutKeys) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = D.layouts[k].label; b.dataset.key = k;
+    b.addEventListener("click", () => { layout = k; syncButtons(); resetParticles(); drawAll(); });
+    segEl.appendChild(b);
+    const s = D.layouts[k].test_rmse;
+    tbody.insertAdjacentHTML("beforeend",
+      `<tr><td>${D.layouts[k].label}</td><td class="num">${s.pinn.toFixed(2)}</td><td class="num">${s.classical.toFixed(2)}</td></tr>`);
+  }
+  function syncButtons() {
+    for (const b of segEl.children) b.setAttribute("aria-pressed", String(b.dataset.key === layout));
+  }
+  syncButtons();
+
+  // ---- sizing ----
+  let W = 0, H = 0, dpr = 1;
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = PANELS[0].stage.clientWidth;
+    const h = w * (NY * KM_Y) / (NX * KM_X);
+    W = Math.round(w * dpr); H = Math.round(h * dpr);
+    for (const p of PANELS) {
+      for (const c of [p.base, p.trails, p.top]) { c.width = W; c.height = H; }
+      p.base.style.height = h + "px";
+    }
+    resetParticles();
+    drawAll();
+  }
+
+  // ---- field sampling ----
+  function frameAt(key) {
+    const tc = Math.max(0, Math.min(t, T - 1));
+    const f = fields[key], f0 = Math.min(Math.floor(tc), T - 1), f1 = Math.min(f0 + 1, T - 1), a = tc - f0;
+    return { u0: f.U[f0], v0: f.V[f0], u1: f.U[f1], v1: f.V[f1], a };
+  }
+  function cellUV(fr, g) {
+    const u = fr.u0[g] + fr.a * (fr.u1[g] - fr.u0[g]);
+    const v = fr.v0[g] + fr.a * (fr.v1[g] - fr.v0[g]);
+    return [u, v];
+  }
+  // grid coords: gx in [0, NX-1] (cell centres), gy in [0, NY-1] with gy = 0 the southern row
+  function sampleUV(fr, gx, gy) {
+    const i = Math.floor(gx), j = Math.floor(gy);
+    if (i < 0 || j < 0 || i >= NX - 1 || j >= NY - 1) return null;
+    const fx = gx - i, fy = gy - j;
+    let u = 0, v = 0;
+    const cells = [[j, i, (1 - fx) * (1 - fy)], [j, i + 1, fx * (1 - fy)], [j + 1, i, (1 - fx) * fy], [j + 1, i + 1, fx * fy]];
+    for (const [r, c, w] of cells) {
+      const [cu, cv] = cellUV(fr, r * NX + c);
+      if (Number.isNaN(cu)) return null;
+      u += w * cu; v += w * cv;
+    }
+    return [u, v];
+  }
+  const toPx = (gx, gy) => [(gx + 0.5) / NX * W, (NY - 0.5 - gy) / NY * H];
+
+  // ---- particles ----
+  const NPART = 900;
+  function spawn() {
+    for (let tries = 0; tries < 50; tries++) {
+      const k = (Math.random() * N) | 0;
+      const gx = D.cols[k] + Math.random() - 0.5, gy = D.rows[k] + Math.random() - 0.5;
+      if (gx > 0 && gy > 0 && gx < NX - 1 && gy < NY - 1) return { gx, gy, age: (Math.random() * 120) | 0 };
+    }
+    return { gx: NX / 2, gy: NY / 2, age: 0 };
+  }
+  function resetParticles() {
+    for (const p of PANELS) {
+      p.particles = Array.from({ length: NPART }, spawn);
+      p.trails.getContext("2d").clearRect(0, 0, W, H);
+    }
+  }
+  const DT = 45;   // seconds of flow per animation frame (exaggerated so the motion is visible)
+  function stepParticles(p, fr) {
+    const ctx = p.trails.getContext("2d");
+    ctx.globalCompositeOperation = "destination-in";
+    ctx.fillStyle = "rgba(0,0,0,0.92)";
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalCompositeOperation = "source-over";
+    ctx.strokeStyle = "rgba(255,255,255,0.78)";
+    ctx.lineWidth = Math.max(1, dpr * 0.9);
+    ctx.beginPath();
+    for (let i = 0; i < p.particles.length; i++) {
+      const q = p.particles[i];
+      const uv = sampleUV(fr, q.gx, q.gy);
+      if (!uv || q.age > 140) { p.particles[i] = spawn(); p.particles[i].age = 0; continue; }
+      const nx = q.gx + uv[0] * DT / (KM_X * 1000), ny = q.gy + uv[1] * DT / (KM_Y * 1000);
+      const [x0, y0] = toPx(q.gx, q.gy), [x1, y1] = toPx(nx, ny);
+      ctx.moveTo(x0, y0); ctx.lineTo(x1, y1);
+      q.gx = nx; q.gy = ny; q.age++;
+    }
+    ctx.stroke();
+  }
+
+  // ---- drawing ----
+  function drawBase(p, fr) {
+    const d = p.imgData.data;
+    for (let r = 0; r < NY; r++) {
+      for (let c = 0; c < NX; c++) {
+        const g = r * NX + c, o = ((NY - 1 - r) * NX + c) * 4;
+        const [u, v] = cellUV(fr, g);
+        const col = Number.isNaN(u) ? LAND : ramp(Math.hypot(u, v) / VMAX);
+        d[o] = col[0]; d[o + 1] = col[1]; d[o + 2] = col[2]; d[o + 3] = 255;
+      }
+    }
+    p.img.getContext("2d").putImageData(p.imgData, 0, 0);
+    const ctx = p.base.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(p.img, 0, 0, W, H);
+  }
+  function drawTop(p) {
+    const ctx = p.top.getContext("2d");
+    ctx.clearRect(0, 0, W, H);
+    const s = 5.5 * dpr;
+    for (const [la, lo] of D.layouts[layout].gauges) {
+      const gx = (lo - D.lon[0]) / (D.lon[1] - D.lon[0]), gy = (la - D.lat[0]) / (D.lat[1] - D.lat[0]);
+      const [x, y] = toPx(gx, gy);
+      ctx.beginPath();
+      ctx.moveTo(x, y - s); ctx.lineTo(x + s, y + s * 0.8); ctx.lineTo(x - s, y + s * 0.8); ctx.closePath();
+      ctx.fillStyle = "#ffffff"; ctx.fill();
+      ctx.lineWidth = 1.5 * dpr; ctx.strokeStyle = "#0b121c"; ctx.stroke();
+    }
+    if (p.id === "truth") {
+      ctx.font = `600 ${11.5 * dpr}px system-ui, sans-serif`;
+      ctx.lineJoin = "round";
+      for (const [name, la, lo, align] of PLACES) {
+        const [x, y] = toPx((lo - D.lon[0]) / (D.lon[1] - D.lon[0]), (la - D.lat[0]) / (D.lat[1] - D.lat[0]));
+        ctx.textAlign = align;
+        ctx.lineWidth = 3 * dpr; ctx.strokeStyle = "rgba(11,18,28,0.85)"; ctx.strokeText(name, x, y);
+        ctx.fillStyle = "#f3ead8"; ctx.fillText(name, x, y);
+      }
+    }
+    if (hover !== null) {
+      const r = Math.floor(hover / NX), c = hover % NX;
+      const [x, y] = toPx(c, r);
+      ctx.beginPath(); ctx.arc(x, y, 7 * dpr, 0, 2 * Math.PI);
+      ctx.lineWidth = 2 * dpr; ctx.strokeStyle = "#0b121c"; ctx.stroke();
+      ctx.lineWidth = 1.2 * dpr; ctx.strokeStyle = "#ffffff"; ctx.stroke();
+    }
+  }
+  function fmtTime() {
+    const d = new Date(Date.parse(D.start + "Z") + t * 3600e3);
+    const day = d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+    const hm = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+    return `${day}, ${hm} UTC`;
+  }
+  function drawAll() {
+    if (!W) return;
+    const fi = Math.min(Math.round(t), T - 1);
+    for (const p of PANELS) {
+      const fr = frameAt(p.key());
+      drawBase(p, fr);
+      drawTop(p);
+      p.sub.textContent = p.id === "truth"
+        ? "Copernicus AMM15, 1.5 km grid"
+        : `error this hour: ${D.errors[p.key()][fi].toFixed(2)} m/s (RMS over the map)`;
+    }
+    document.getElementById("clock").value = fmtTime();
+    document.getElementById("slider").value = t;
+    if (hover !== null) showTip();
+  }
+
+  // ---- hover tooltip, linked across the three maps ----
+  const tip = document.getElementById("tip");
+  let lastMouse = [0, 0];
+  function showTip() {
+    const vals = PANELS.map(p => cellUV(frameAt(p.key()), hover));
+    if (Number.isNaN(vals[0][0])) { tip.style.display = "none"; return; }
+    const r = Math.floor(hover / NX), c = hover % NX;
+    const sp = vals.map(([u, v]) => Math.hypot(u, v).toFixed(2) + " m/s");
+    tip.innerHTML = `<b>${D.lat[r].toFixed(3)}°N, ${(-D.lon[c]).toFixed(3)}°W</b><br>
+      <span class="k">Model</span>${sp[0]}<br><span class="k">PINN</span>${sp[1]}<br><span class="k">Classical</span>${sp[2]}`;
+    tip.style.display = "block";
+    const x = Math.min(lastMouse[0] + 16, window.innerWidth - tip.offsetWidth - 8);
+    const y = Math.min(lastMouse[1] + 16, window.innerHeight - tip.offsetHeight - 8);
+    tip.style.left = x + "px"; tip.style.top = y + "px";
+  }
+  for (const p of PANELS) {
+    p.top.addEventListener("pointermove", e => {
+      const rect = p.top.getBoundingClientRect();
+      const c = Math.floor((e.clientX - rect.left) / rect.width * NX);
+      const r = NY - 1 - Math.floor((e.clientY - rect.top) / rect.height * NY);
+      lastMouse = [e.clientX, e.clientY];
+      const g = (r >= 0 && r < NY && c >= 0 && c < NX) ? r * NX + c : null;
+      hover = g !== null && !Number.isNaN(fields.truth.U[0][g]) ? g : null;
+      if (hover === null) tip.style.display = "none";
+      if (!playing) drawAll(); else if (hover !== null) showTip();
+    });
+    p.top.addEventListener("pointerleave", () => { hover = null; tip.style.display = "none"; if (!playing) drawAll(); });
+  }
+
+  // ---- controls and animation loop ----
+  const playBtn = document.getElementById("play");
+  function setPlaying(v) { playing = v; playBtn.textContent = v ? "Pause" : "Play"; }
+  playBtn.addEventListener("click", () => setPlaying(!playing));
+  document.getElementById("slider").addEventListener("input", e => { t = +e.target.value; drawAll(); });
+  setPlaying(playing);
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.max(0, Math.min(0.1, (now - last) / 1000));   // rAF time can precede `last`
+    last = now;
+    if (playing) {
+      t += dt * 0.5;                 // one tidal hour every 2 seconds
+      if (t > T - 1) t -= T - 1;
+      drawAll();
+    }
+    if (playing || hover === null) {
+      for (const p of PANELS) stepParticles(p, frameAt(p.key()));
+    }
+    requestAnimationFrame(loop);
+  }
+  window.addEventListener("resize", resize);
+  resize();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
