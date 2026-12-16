@@ -1,5 +1,7 @@
 # Tidal currents around Guernsey from tide gauges alone
 
+[![tests](https://github.com/derickvanzutphen/guernsey-tidal-pinn/actions/workflows/tests.yml/badge.svg)](https://github.com/derickvanzutphen/guernsey-tidal-pinn/actions/workflows/tests.yml)
+
 **Can a handful of tide gauges, plus the physics of shallow water, tell us how fast the water
 flows through the Big Russel or the Alderney Race?**
 
