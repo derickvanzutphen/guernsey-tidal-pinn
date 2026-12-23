@@ -94,6 +94,41 @@ def sample_in_quads(quads: np.ndarray, td: TideData, n: int, rng: np.random.Gene
     return xn, yn
 
 
+def sample_groups(quads: np.ndarray, td: TideData, n_groups: int, size: int, radius: float,
+                  rng: np.random.Generator):
+    """(xn, yn) of n_groups * size points: each consecutive run of `size` points lies within
+    +-radius grid cells of a random centre. Points that fall outside the wet quads are
+    drawn again; after 20 tries they are put in the centre's own quad."""
+    ny, nx = td.ocean.shape
+    wet = np.zeros((ny - 1, nx - 1), bool)
+    wet[quads[:, 0], quads[:, 1]] = True
+    q = np.repeat(quads[rng.integers(0, len(quads), n_groups)], size, axis=0)
+    centre = np.repeat(rng.random((n_groups, 2)), size, axis=0) + q
+    p = np.empty_like(centre)
+    todo = np.arange(len(p))
+    for _ in range(20):
+        p[todo] = centre[todo] + rng.uniform(-radius, radius, (len(todo), 2))
+        i = np.floor(p[todo]).astype(int)
+        ok = (i >= 0).all(1) & (i[:, 0] < ny - 1) & (i[:, 1] < nx - 1)
+        ok[ok] = wet[i[ok, 0], i[ok, 1]]
+        todo = todo[~ok]
+        if not len(todo):
+            break
+    p[todo] = q[todo] + rng.random((len(todo), 2))
+    return 2.0 * p[:, 1] / (nx - 1) - 1.0, 2.0 * p[:, 0] / (ny - 1) - 1.0
+
+
+def wet_triples(td: TideData) -> np.ndarray:
+    """(n, 3) ocean-cell indices of three wet cells in a row, west-east or south-north."""
+    ny, nx = td.ocean.shape
+    k = -np.ones((ny, nx), int)
+    k[td.rows, td.cols] = np.arange(td.n_ocean)
+    we = np.stack([k[:, :-2], k[:, 1:-1], k[:, 2:]], -1).reshape(-1, 3)
+    sn = np.stack([k[:-2], k[1:-1], k[2:]], -1).reshape(-1, 3)
+    both = np.concatenate([we, sn])
+    return both[(both >= 0).all(1)]
+
+
 def coast_faces(td: TideData):
     """Midpoints between each ocean cell and each land neighbour, with the unit
     normal pointing from water to land. Returns (xn, yn, nx_e, ny_n) arrays.

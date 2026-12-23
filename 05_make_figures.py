@@ -11,6 +11,7 @@ Writes to outputs/figures/:
 """
 
 import argparse
+import re
 import json
 
 import matplotlib
@@ -20,6 +21,7 @@ import numpy as np
 
 from tidepinn import data, experiment, harmonics
 from tidepinn.constants import CURRENT_SITES
+from tidepinn.region import REGION
 from tidepinn.geometry import gauge_layout, nearest_ocean_cell
 from tidepinn.train import load_model
 
@@ -88,8 +90,13 @@ def main():
     fig.savefig(fig_dir / f"{tag}_error_maps.png", dpi=120)
     plt.close(fig)
 
-    # 3. first test week of speed in the Big Russel
-    c = nearest_ocean_cell(td, *CURRENT_SITES["Big Russel"])
+    # 3. first test week of speed at one tidal-stream site (Channel Islands: the Big Russel)
+    site = REGION.get("timeseries_site") or next(iter(CURRENT_SITES), None)
+    if site is None:                                  # a region without named current sites
+        site, here = "deepest cell", int(np.argmax(td.depth[td.rows, td.cols]))
+    else:
+        here = None
+    c = here if here is not None else nearest_ocean_cell(td, *CURRENT_SITES[site])
     sl = slice(0, 24 * 7)
     days = (t_test[sl] - t_test[0]) / 24
     fig, ax = plt.subplots(figsize=(11, 4), constrained_layout=True)
@@ -97,8 +104,8 @@ def main():
     for name, p in preds.items():
         ax.plot(days, np.hypot(p[1][sl, c], p[2][sl, c]), lw=1.3, label=name)
     ax.set_xlabel("days from 1 Oct 2025"); ax.set_ylabel("current speed (m/s)")
-    ax.set_title("Big Russel (between Herm and Sark): first test week"); ax.legend()
-    fig.savefig(fig_dir / f"{tag}_big_russel.png", dpi=120)
+    ax.set_title(f"{site}: first test week"); ax.legend()
+    fig.savefig(fig_dir / f"{tag}_{re.sub(r'[^a-z0-9]+', '_', site.lower()).strip('_')}.png", dpi=120)
     plt.close(fig)
 
     # 4. training curves

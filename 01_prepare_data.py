@@ -16,12 +16,13 @@ import numpy as np
 
 from tidepinn import data, harmonics
 from tidepinn.constants import CURRENT_SITES, HARBOUR_GAUGES
+from tidepinn.region import REGION
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--data-dir", default="data")
-    ap.add_argument("--fig-dir", default="outputs/figures")
+    ap.add_argument("--data-dir", default=REGION["data_dir"], help="default: the region file's data_dir")
+    ap.add_argument("--fig-dir", default=str(Path(REGION["out_dir"]) / "figures"))
     args = ap.parse_args()
 
     td = data.load_netcdf(args.data_dir)

@@ -1,0 +1,37 @@
+{
+  "name": "Channel Islands (Guernsey, Alderney, Sark, Herm, Jersey)",
+  "about": "The published study. Copy this file to make your own region: see docs/ADAPT.md.",
+  "data_dir": "data",
+  "box": {"lon_min": -3.0, "lon_max": -2.0, "lat_min": 49.2, "lat_max": 49.9},
+  "years": {"2025": ["2025-01-01", "2025-12-31T23:00:00"],
+            "2026": ["2026-01-01", "2026-11-30T23:00:00"]},
+  "harbours": {
+    "St Peter Port (Guernsey)": [49.455, -2.528],
+    "Braye (Alderney)": [49.723, -2.195],
+    "Maseline (Sark)": [49.432, -2.343],
+    "Rosaire (Herm)": [49.469, -2.447],
+    "Bonne Nuit (Jersey)": [49.254, -2.130]
+  },
+  "current_sites": {
+    "Little Russel": [49.475, -2.490],
+    "Big Russel": [49.450, -2.410],
+    "Alderney Race": [49.700, -2.070],
+    "The Swinge": [49.725, -2.245]
+  },
+  "timeseries_site": "Big Russel",
+  "places": {
+    "Guernsey": [49.45, -2.58], "Alderney": [49.71, -2.20], "Sark": [49.43, -2.36],
+    "Herm": [49.47, -2.45], "Jersey": [49.22, -2.13], "Cotentin (France)": [49.60, -1.85]
+  },
+  "extra_boxes": {
+    "wide": {"data_dir": "data/wide", "out_dir": "outputs/wide",
+             "box": {"lon_min": -3.0, "lon_max": -1.5, "lat_min": 49.1, "lat_max": 49.9},
+             "years": {"2025": ["2025-01-01", "2025-12-31T23:00:00"]},
+             "about": "contains three real tide gauges; used by 11_real_gauges_experiment.py"}
+  },
+  "real_gauges": {
+    "jers": ["St Helier, Jersey", 49.18, -2.12],
+    "diel": ["Dielette, France", 49.55, -1.86],
+    "cher": ["Cherbourg, France", 49.65, -1.63]
+  }
+}

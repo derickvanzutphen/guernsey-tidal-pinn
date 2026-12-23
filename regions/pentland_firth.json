@@ -1,0 +1,22 @@
+{
+  "name": "Pentland Firth (Scotland: Caithness and Orkney)",
+  "about": "Example of a second region, run untuned to show the pipeline transfers. Harbour and channel positions are approximate.",
+  "data_dir": "data/pentland",
+  "box": {"lon_min": -3.7, "lon_max": -2.7, "lat_min": 58.5, "lat_max": 59.0},
+  "years": {"2025": ["2025-01-01", "2025-12-31T23:00:00"]},
+  "harbours": {
+    "Scrabster": [58.611, -3.546],
+    "Gills Bay": [58.638, -3.162],
+    "John o' Groats": [58.643, -3.069],
+    "St Margaret's Hope (South Ronaldsay)": [58.831, -2.961],
+    "Stromness (Orkney)": [58.963, -3.295]
+  },
+  "current_sites": {
+    "Inner Sound (Stroma)": [58.660, -3.130],
+    "Pentland Firth (Stroma-Swona)": [58.700, -3.080],
+    "Hoy Sound": [58.940, -3.330]
+  },
+  "timeseries_site": "Inner Sound (Stroma)",
+  "places": {"Caithness": [58.58, -3.30], "Stroma": [58.68, -3.12], "Hoy": [58.85, -3.30],
+             "South Ronaldsay": [58.78, -2.95], "Mainland Orkney": [58.97, -3.10]}
+}

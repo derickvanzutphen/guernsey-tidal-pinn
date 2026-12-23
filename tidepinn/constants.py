@@ -37,20 +37,10 @@ CONSTITUENTS_DEG_PER_HOUR = {
 
 M2_RAD_PER_S = CONSTITUENTS_DEG_PER_HOUR["M2"] * 3.141592653589793 / 180.0 / 3600.0
 
-# Named places used for gauge layouts and for site-level evaluation (lat, lon).
+# Named places used for gauge layouts and for site-level evaluation (lat, lon): they
+# come from the active region file (tidepinn/region.py; default: the Channel Islands).
 # Harbour positions are approximate; each is snapped to the nearest ocean cell.
-HARBOUR_GAUGES = {
-    "St Peter Port (Guernsey)": (49.455, -2.528),
-    "Braye (Alderney)": (49.723, -2.195),
-    "Maseline (Sark)": (49.432, -2.343),
-    "Rosaire (Herm)": (49.469, -2.447),
-    "Bonne Nuit (Jersey)": (49.254, -2.130),
-}
+from .region import points as _points  # noqa: E402
 
-# Tidal-stream sites of interest (mid-channel positions, approximate).
-CURRENT_SITES = {
-    "Little Russel": (49.475, -2.490),
-    "Big Russel": (49.450, -2.410),
-    "Alderney Race": (49.700, -2.070),
-    "The Swinge": (49.725, -2.245),
-}
+HARBOUR_GAUGES = _points("harbours")      # five island harbours in the published study
+CURRENT_SITES = _points("current_sites")  # tidal-stream sites whose peak speeds are checked

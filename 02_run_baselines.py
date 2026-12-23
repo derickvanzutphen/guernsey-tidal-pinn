@@ -5,8 +5,9 @@
     python 02_run_baselines.py --layouts harbours random:10:0
 
 Writes outputs/references.json, outputs/<layout>/baselines.json and
-outputs/figures/gauge_layouts.png. Takes seconds: these methods are plain
-linear algebra.
+outputs/figures/gauge_layouts.png. The simple methods take seconds, the grid solver
+(tidepinn/inverse.py) about half a minute per layout; its solution is kept in
+outputs/<layout>/solver.npz for the later steps.
 """
 
 import argparse
@@ -63,6 +64,8 @@ def main():
     for spec in args.layouts:
         res = {name: experiment.score(td, coefs, spec, args.split)
                for name, coefs in experiment.baseline_coefs(td, spec, args.split).items()}
+        solver = experiment.solver_coefs(td, spec, args.split, experiment.solver_cache(spec))
+        res[experiment.SOLVER] = experiment.score(td, solver, spec, args.split)
         experiment.save_json(res, experiment.OUT_DIR / experiment.layout_tag(spec) / "baselines.json")
         for name, m in res.items():
             print(f"{spec:12s} {name:40s} h {m['h_rmse_ungauged_m']:.3f} m   "

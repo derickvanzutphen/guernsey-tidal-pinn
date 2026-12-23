@@ -9,7 +9,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 PY=./venv/bin/python
-LAYOUTS="harbours random:10:0 random:25:0 random:25:1 random:25:2 random:50:0"
+# another region (docs/ADAPT.md): TIDEPINN_REGION=regions/<yours>.json, and LAYOUTS="..." to change the list
+LAYOUTS=${LAYOUTS:-"harbours random:10:0 random:25:0 random:25:1 random:25:2 random:50:0"}
 THREADS=${THREADS:-6}
 
 $PY 02_run_baselines.py --layouts $LAYOUTS

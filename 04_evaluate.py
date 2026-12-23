@@ -45,12 +45,19 @@ def main():
             model, ck = load_model(f)
             res[f"PINN, network seed {ck['config']['seed']}"] = experiment.score(
                 td, experiment.pinn_coefs(model, td), ck["config"]["layout"], args.split)
+        if (d / "pinn.pt").exists() and experiment.SOLVER in res:
+            model, ck = load_model(d / "pinn.pt")
+            spec = ck["config"]["layout"]
+            solver = experiment.solver_coefs(td, spec, args.split, experiment.solver_cache(spec))
+            res[experiment.HYBRID] = experiment.score(
+                td, experiment.hybrid_coefs(experiment.pinn_coefs(model, td), solver), spec, args.split)
         experiment.save_json(res, d / "metrics.json")
         seeds = [v["vector_rmse_ms"] for k, v in res.items() if k.startswith("PINN") and "data-only" not in k]
         if len(seeds) > 1:
             seed_rows.append((d.name, seeds))
         bname, b = best_classical(res)
-        rows.append((d.name, b, res.get("PINN (physics-informed)"), res.get("data-only network (no physics)")))
+        rows.append((d.name, b, res.get(experiment.SOLVER), res.get(experiment.PINN), res.get(experiment.HYBRID),
+                     res.get("data-only network (no physics)")))
         print(f"{d.name}: best classical = {bname}")
 
     zero = refs["no current (u = v = 0)"]["vector_rmse_ms"]
@@ -63,17 +70,22 @@ def main():
         f"currents (upper bound) gives {oracle['vector_rmse_ms']:.3f} m/s.",
         "Sea-level error is scored on cells without a gauge.",
         "",
-        "| Gauges | Best classical: currents (m/s) | PINN: currents (m/s) | Best classical: sea level (m) "
-        "| PINN: sea level (m) | Data-only net: sea level (m) |",
-        "|---|---|---|---|---|---|",
+        "## Currents: error in m/s",
+        "",
+        "| Gauges | Simple classical | Grid solver | PINN | PINN + grid solver (average) |",
+        "|---|---|---|---|---|",
     ]
 
     def fmt(m, k):
         return "–" if m is None else f"{m[k]:.3f}"
 
-    for tag, b, p, d0 in rows:
-        lines.append(f"| {tag} | {fmt(b, 'vector_rmse_ms')} | {fmt(p, 'vector_rmse_ms')} | "
-                     f"{fmt(b, 'h_rmse_ungauged_m')} | {fmt(p, 'h_rmse_ungauged_m')} | {fmt(d0, 'h_rmse_ungauged_m')} |")
+    for tag, *m, _ in rows:
+        lines.append(f"| {tag} | " + " | ".join(fmt(x, "vector_rmse_ms") for x in m) + " |")
+    lines += ["", "## Sea level: error in m", "",
+              "| Gauges | Simple classical | Grid solver | PINN | PINN + grid solver (average) | Data-only network |",
+              "|---|---|---|---|---|---|"]
+    for tag, *m in rows:
+        lines.append(f"| {tag} | " + " | ".join(fmt(x, "h_rmse_ungauged_m") for x in m) + " |")
     if seed_rows:
         lines += ["", "## Same layout, different random starts for the network", "",
                   "| Gauges | PINN current error for each network seed (m/s) | mean | spread (max-min) |",

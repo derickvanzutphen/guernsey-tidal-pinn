@@ -20,6 +20,8 @@ from pathlib import Path
 
 import numpy as np
 
+from .region import REGION
+
 PROCESSED_NAME = "processed_amm15_2025.npz"
 
 
@@ -122,9 +124,9 @@ def save(td: TideData, path: str | Path) -> None:
     )
 
 
-def load(path: str | Path = Path("data") / PROCESSED_NAME) -> TideData:
-    """Load the processed file written by 01_prepare_data.py."""
-    path = Path(path)
+def load(path: str | Path | None = None) -> TideData:
+    """Load the processed file written by 01_prepare_data.py (default: the active region's)."""
+    path = Path(path) if path is not None else Path(REGION["data_dir"]) / PROCESSED_NAME
     if not path.exists():
         raise FileNotFoundError(f"{path} not found: run `python 01_prepare_data.py` first")
     z = np.load(path, allow_pickle=False)

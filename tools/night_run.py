@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
-"""Overnight experiments in one command: tune -> real gauges -> uncertainty ->
-gauge placement -> rerun everything -> report.
+"""Overnight experiments in one command, in numbered tuning rounds.
+
+Round 2 (outputs/night): tune -> real gauges -> uncertainty -> gauge placement ->
+rerun everything -> report. Round 3 (outputs/night3, the default): tune -> rerun -> report.
 
     ./run_night.sh 14:30                        # normal use: stops starting runs in time for 14:30
     python tools/night_run.py --deadline 14:30  # the same, without the sleep protection
     python tools/night_run.py --dry-run         # print the plan and time estimates, run nothing
     python tools/night_run.py --only report     # rebuild the report from finished runs
+    python tools/night_run.py --round 2 ...     # an earlier round (its own folder and rules)
 
 Rules of the game (so nobody, human or AI, tunes by eye):
   * Every decision below is a rule written in this file BEFORE any result is seen.
@@ -14,8 +17,10 @@ Rules of the game (so nobody, human or AI, tunes by eye):
   * Finished runs are never repeated: run the command again and it resumes.
   * A run that would not finish before the deadline is skipped, and the report says so.
 
-Output: outputs/night/REPORT.md (summary), outputs/night/<stage>/<run>/ (one folder
-per run: job.json, train.log, model.pt, result.json), outputs/night/night.log.
+Output: outputs/<round folder>/REPORT.md (summary), .../<stage>/<run>/ (one folder per
+run: job.json, train.log, model.pt, result.json), .../night.log (every decision).
+A rerun that does not finish in one night carries on the next time; the published
+models are replaced only when every rerun has finished.
 """
 
 from __future__ import annotations
@@ -47,13 +52,37 @@ def sfx() -> str:
 # Pre-registered plan and decision rules
 # ----------------------------------------------------------------------------------
 TUNE_LAYOUT = "random:25:0"
-NOISE = 0.008   # m/s: spread of three network seeds with the current settings (0.289-0.298)
-CANDIDATES = {  # name: changes on top of the current settings (sources in README / tools/tune.py)
-    "rad": {"adapt_frac": 1.0, "adapt_k": 1.0, "adapt_c": 1.0, "adapt_pool": 32768, "adapt_every": 250},
-    "lbfgs": {"lbfgs_iters": 50, "lbfgs_colloc": 8192, "lbfgs_refresh": 12},
-    "balance": {"balance": "gradnorm"},
-    "multiscale": {"fourier_sigma2": 5.0},
+ROUNDS = {
+    # Round 2 (Dec 2026): techniques from the PINN literature. Its starting point had a
+    # single Fourier scale (fourier_sigma2 = 0, the default at the time).
+    "2": {"dir": "night", "base": {"fourier_sigma2": 0.0}, "log_prefix": "night: ", "log_kw": {},
+          "noise": 0.008,     # m/s: spread of three network seeds (0.289-0.298)
+          "stages": ["tune", "real", "ensemble", "placement", "final"],
+          "candidates": {
+              "rad": {"adapt_frac": 1.0, "adapt_k": 1.0, "adapt_c": 1.0, "adapt_pool": 32768, "adapt_every": 250},
+              "lbfgs": {"lbfgs_iters": 50, "lbfgs_colloc": 8192, "lbfgs_refresh": 12},
+              "balance": {"balance": "gradnorm"},
+              "multiscale": {"fourier_sigma2": 5.0},
+          }},
+    # Round 3: the remaining error is systematic (averaging 3 seeds: 0.261 vs 0.257-0.266
+    # alone) and largest around Alderney and where the box edge cuts the Alderney Race.
+    "3": {"dir": "night3", "base": {}, "log_prefix": "round 3: ", "log_kw": {"fourier_sigma2": 5.0},
+          "noise": 0.009,     # m/s: spread of three network seeds (0.257-0.266)
+          "stages": ["tune", "final"],
+          "candidates": {
+              # physics on the wider box (same gauges, same scoring): the open edge of the
+              # computation moves away from the Alderney Race; same point density per km2
+              "wide_physics": {"physics_region": "wide", "n_colloc": 3000},
+              "learn_drag": {"learn_drag": True},          # bottom friction learned, not assumed
+              "longer": {"steps": 12000},                  # physics loss still falling at 6,000
+              "finer_scale": {"fourier_sigma2": 10.0},     # an even finer second scale
+              "more_points": {"n_colloc": 4096},           # less noisy physics gradient
+          }},
 }
+CURRENT_ROUND = "3"
+R = ROUNDS[CURRENT_ROUND]
+NOISE = R["noise"]
+CANDIDATES = R["candidates"]
 ST_PETER_PORT = "pt:49.455:-2.528"
 FINAL_LAYOUTS = ["harbours", "random:10:0", "random:25:0", "random:25:1", "random:25:2", "random:50:0"]
 EXTRA_SEEDS = [1, 2]            # extra network seeds on the tuning layout
@@ -62,6 +91,8 @@ N_HARBOURS, N_REAL = 5, 3
 
 def peak_score(sites: dict) -> float:
     """1 = every channel peak exactly right; over- and under-shooting both cost."""
+    if not sites:
+        return float("nan")                              # a region without named channels
     return sum(1.0 - abs(1.0 - p / t) for t, p in sites.values()) / len(sites)
 
 
@@ -87,6 +118,7 @@ def cost_factor(cfg: dict) -> float:
     d = TrainConfig()
     cfg = {**asdict(d), **cfg}
     f = cfg.get("steps", d.steps) / d.steps
+    f *= cfg.get("n_colloc", d.n_colloc) / d.n_colloc          # the physics points dominate the cost
     f *= 2.0 if cfg.get("fourier_sigma2", 0) > 0 else 1.0
     f *= 1.3 if cfg.get("arch", "mlp") == "modified" else 1.0
     f *= 1.1 if cfg.get("adapt_frac", 0) > 0 else 1.0
@@ -138,7 +170,7 @@ def tag(spec: str) -> str:
 # ----------------------------------------------------------------------------------
 def make_job(stage: str, name: str, changes: dict, layout: str, region: str = "channel",
              gauge_data: str = "model", seed: int = 0, heldout_from: str | None = None) -> dict:
-    cfg = {**changes, "layout": layout, "region": region, "gauge_data": gauge_data, "seed": seed,
+    cfg = {**R["base"], **changes, "layout": layout, "region": region, "gauge_data": gauge_data, "seed": seed,
            "log_every": 500}
     if QUICK:
         cfg.update(QUICK)
@@ -167,7 +199,7 @@ class Clock:
         meas = self.speed.get(threads)
         if meas:
             return sorted(meas)[len(meas) // 2]
-        return {8: 25.0, 4: 40.0}.get(threads, 25.0 * 8 / max(threads, 1))   # measured on this laptop
+        return {8: 25.0, 4: 40.0}.get(threads, 25.0 * 8 / max(threads, 1))   # measured on this laptop (Dec 2026)
 
     def estimate(self, job: dict, threads: int) -> float:
         return self.minutes_per_unit(threads) * cost_factor(job["config"]) + 2.0   # + scoring
@@ -277,26 +309,41 @@ def summarise(res: dict) -> dict:
             "h": m["h_rmse_ungauged_m"], "speed": m["speed_rmse_ms"], "minutes": res["minutes"]}
 
 
-def stage_tune(clock, parallel, state) -> dict:
-    log("STAGE 1/5 tune: one change at a time on layout A, scored on Oct-Dec 2025")
-    if QUICK:
+def stage_tune(clock, parallel, state) -> dict | None:
+    """Returns the chosen changes, or None while some tuning runs are still to do."""
+    log(f"STAGE tune (round {CURRENT_ROUND}): one change at a time on layout A, scored on Oct-Dec 2025")
+    base_path = NIGHT / "tune" / "base.json"          # frozen at first use: later installs must not move it
+    if base_path.exists():
+        base = json.loads(base_path.read_text())
+    elif QUICK or R["base"]:   # the published model is not the starting point: train it
         r = run_jobs([make_job("tune", "current_settings", {}, TUNE_LAYOUT)], clock, parallel, state)
+        if not r:
+            log("  the reference run did not finish: no decision yet"); return None
         base = summarise(r[0])
     else:
         base_m = json.loads((Path("outputs") / tag(TUNE_LAYOUT) / "metrics.json").read_text())["PINN (physics-informed)"]
-        base = summarise({"metrics": base_m, "minutes": 23.0})
+        base = summarise({"metrics": base_m, "minutes": float("nan")})
+    base_path.parent.mkdir(parents=True, exist_ok=True)
+    base_path.write_text(json.dumps(base, indent=2))
     log(f"  current settings: current error {base['vec']:.3f} m/s, peak score {base['peak']:.3f}")
     jobs = [make_job("tune", n, ch, TUNE_LAYOUT) for n, ch in CANDIDATES.items()]
     results = {r["job"]["name"]: summarise(r) for r in run_jobs(jobs, clock, parallel, state)}
-    helpful = [n for n in CANDIDATES if n in results and helps(results[n], base)]
+    missing = [n for n in CANDIDATES if n not in results]
+    if missing:
+        log(f"  still to run: {', '.join(missing)}; no decision until every candidate has run "
+            "(run the same command again to continue)")
+        return None
+    helpful = [n for n in CANDIDATES if helps(results[n], base)]
     log("  helped: " + (", ".join(helpful) if helpful else "nothing"))
     if len(helpful) >= 2:
         combo = {k: v for n in helpful for k, v in CANDIDATES[n].items()}
         r = run_jobs([make_job("tune", "combo", combo, TUNE_LAYOUT)], clock, parallel, state)
-        if r:
-            results["combo"] = summarise(r[0])
-            if helps(results["combo"], base):
-                helpful.append("combo")
+        if not r:
+            log("  the combination run did not finish: no decision yet (run the same command again)")
+            return None
+        results["combo"] = summarise(r[0])
+        if helps(results["combo"], base):
+            helpful.append("combo")
     changes_of = {**CANDIDATES, "combo": {k: v for n in helpful if n != "combo" for k, v in CANDIDATES[n].items()}}
     chosen = "current settings"
     if helpful:
@@ -316,10 +363,11 @@ def stage_tune(clock, parallel, state) -> dict:
     have = {json.loads(l)["name"] for l in log_path.read_text().splitlines() if l.strip()} if log_path.exists() else set()
     with open(log_path, "a") as fh:
         for n, r in results.items():
-            name = f"night: {n}" + (" (CHOSEN)" if n == chosen else "")
-            if any(h.startswith(f"night: {n}") for h in have):
+            name = f"{R['log_prefix']}{n}" + (" (CHOSEN)" if n == chosen else "")
+            if any(h.startswith(f"{R['log_prefix']}{n}") for h in have):
                 continue
-            fh.write(json.dumps({"name": name, "kw": {"w_mom": 0.1, "w_coast": 0.0, "steps": 6000, **changes_of[n]},
+            kw = {"w_mom": 0.1, "w_coast": 0.0, "steps": 6000, **R["log_kw"], **changes_of[n]}
+            fh.write(json.dumps({"name": name, "kw": kw,
                                  "minutes": round(r["minutes"], 1), "h_rmse_ungauged_m": round(r["h"], 4),
                                  "vector_rmse_ms": round(r["vec"], 4), "speed_rmse_ms": round(r["speed"], 4),
                                  "sites": {k: [round(t, 2), round(p, 2)] for k, (t, p) in r["sites"].items()}}) + "\n")
@@ -328,7 +376,7 @@ def stage_tune(clock, parallel, state) -> dict:
 
 
 def stage_real(changes, clock, parallel, state) -> None:
-    log("STAGE 2/5 real gauges (wider area): real vs model inputs, + St Peter Port, leave-one-out")
+    log("STAGE real gauges (wider area): real vs model inputs, + St Peter Port, leave-one-out")
     jobs = [make_job("real", "real_gauges_model_data", changes, "real", "wide", "model"),
             make_job("real", "real_gauges_real_data", changes, "real", "wide", "real"),
             make_job("real", "real_gauges_plus_st_peter_port", changes, f"real+{ST_PETER_PORT}", "wide", "real")]
@@ -351,7 +399,7 @@ def ensemble_cmd() -> list[str]:
 
 
 def stage_ensemble(changes, clock, parallel, state) -> None:
-    log("STAGE 3/5 uncertainty: leave-one-harbour-out ensemble (5 networks) + all-harbours reference")
+    log("STAGE uncertainty: leave-one-harbour-out ensemble (5 networks) + all-harbours reference")
     jobs = [make_job("ensemble", f"harbours_without_{k}", changes, f"harbours~{k}", seed=100 + k,
                      heldout_from="harbours") for k in range(N_HARBOURS)]
     ref = harbours_reference(changes)
@@ -361,7 +409,7 @@ def stage_ensemble(changes, clock, parallel, state) -> None:
 
 
 def stage_placement(changes, clock, parallel, state) -> None:
-    log("STAGE 4/5 gauge placement: new coastal gauges chosen by the ensemble vs the same number at random")
+    log("STAGE gauge placement: new coastal gauges chosen by the ensemble vs the same number at random")
     p = Path("outputs") / f"uncertainty_harbours{sfx()}.json"
     if not p.exists():
         log("  no uncertainty map (ensemble did not finish): skipped"); state["skipped"].append("placement")
@@ -375,15 +423,18 @@ def stage_placement(changes, clock, parallel, state) -> None:
 
 
 def stage_final(changes, clock, parallel, state) -> bool:
-    log("STAGE 5/5 rerun the six published layouts (+2 seeds) with the chosen settings")
-    if not changes:
+    log("STAGE rerun the six published layouts (+2 seeds) with the chosen settings")
+    if not changes and not R["base"]:
         log("  settings unchanged: the published results already use them; nothing to rerun")
         return False
+    if state.get("installed"):
+        log("  already rerun and installed"); return True
     jobs = [make_job("final", tag(L), changes, L) for L in FINAL_LAYOUTS]
     jobs += [make_job("final", f"{tag(TUNE_LAYOUT)}_seed{s}", changes, TUNE_LAYOUT, seed=s) for s in EXTRA_SEEDS]
-    res = run_jobs(jobs, clock, parallel, state, all_or_nothing=True)
+    res = run_jobs(jobs, clock, parallel, state)     # whatever fits tonight; the rest next time
     if len(res) < len(jobs):
-        log("  not all reruns finished: published results left unchanged")
+        log(f"  {len(res)} of {len(jobs)} reruns finished: run the same command again to continue "
+            "(published results unchanged until all are done)")
         return False
     for j in jobs:                                       # install: replace the published models
         L = j["config"]["layout"]; s = j["config"]["seed"]
@@ -418,7 +469,7 @@ def stage_report(state) -> None:
 
 
 def write_report(state) -> None:
-    L = ["# Night run report" + (" (QUICK TEST: tiny runs, numbers meaningless)" if QUICK else ""), "",
+    L = [f"# Night run report, tuning round {CURRENT_ROUND}" + (" (QUICK TEST: tiny runs, numbers meaningless)" if QUICK else ""), "",
          f"Written {dt.datetime.now():%Y-%m-%d %H:%M}. Progress log: `{NIGHT / 'night.log'}`.", ""]
     cc = NIGHT / "chosen_config.json"
     if cc.exists():
@@ -429,14 +480,14 @@ def write_report(state) -> None:
               "or stays within half that and the channel-peak score rises by 0.05; and it never counts if the "
               "peak score falls by 0.05 or more.", "",
               "| Run | Current error (m/s) | Peak score (1 = perfect) | Minutes | Helps? |", "|---|---|---|---|---|",
-              f"| current settings | {b['vec']:.3f} | {b['peak']:.3f} | ~23 | (reference) |"]
+              f"| current settings | {b['vec']:.3f} | {b['peak']:.3f} | - | (reference) |"]
         for n, r in c["results"].items():
             L.append(f"| {n} | {r['vec']:.3f} | {r['peak']:.3f} | {r['minutes']:.0f} | {'yes' if helps(r, b) else 'no'} |")
         L += ["", f"**Decision: {c['chosen']}** {json.dumps(c['changes']) if c['changes'] else ''}", ""]
-    for name, title in ((f"real_gauges_experiment{sfx()}.md", "## 2. Real tide gauges"),
-                        (f"uncertainty_harbours{sfx()}.md", "## 3. Uncertainty (model risk)")):
+    for name, title, own in ((f"real_gauges_experiment{sfx()}.md", "## 2. Real tide gauges", "real"),
+                             (f"uncertainty_harbours{sfx()}.md", "## 3. Uncertainty (model risk)", "ensemble")):
         p = Path("outputs") / name
-        if p.exists():
+        if p.exists() and own in R["stages"] and (NIGHT / own).exists():   # only this round's own results
             L += [title, "", p.read_text().split("\n", 1)[1].strip(), ""]
     pl = sorted((NIGHT / "placement").glob("*/result.json"))
     if pl:
@@ -458,7 +509,11 @@ def write_report(state) -> None:
     L += ["## 5. Published results", "",
           (f"Rerun with the chosen settings; test install in `{NIGHT / 'installed'}`." if state.get("installed") and QUICK
            else "Rerun with the chosen settings and installed: see `outputs/results.md` and `outputs/results_2026.md`."
-           if state.get("installed") else "Not rerun (settings unchanged, or not enough time): published results unchanged."), ""]
+           if state.get("installed") else
+           f"Rerun in progress: {len(list((NIGHT / 'final').glob('*/result.json')))} of "
+           f"{len(FINAL_LAYOUTS) + len(EXTRA_SEEDS)} runs finished; run the same command again to continue. "
+           "Published results unchanged until all have finished." if (NIGHT / "final").exists() else
+           "Not rerun (settings unchanged, or not enough time): published results unchanged."), ""]
     if state.get("skipped"):
         L += ["## Skipped or failed", "", *[f"* {s}" for s in state["skipped"]], ""]
     (NIGHT / "REPORT.md").write_text("\n".join(L))
@@ -476,11 +531,13 @@ def parse_deadline(s: str | None) -> dt.datetime | None:
 
 
 def main():
+    global NIGHT, QUICK, R, NOISE, CANDIDATES, CURRENT_ROUND
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--deadline", help="HH:MM: start no run that would end after this (next occurrence)")
     ap.add_argument("--reserve", type=float, default=30.0, help="minutes kept free for the report (default 30)")
     ap.add_argument("--parallel", type=int, default=2, help="runs at once (default 2: ~20%% faster on 8 cores)")
     ap.add_argument("--only", choices=["tune", "real", "ensemble", "placement", "final", "report"])
+    ap.add_argument("--round", default=CURRENT_ROUND, choices=sorted(ROUNDS), help="tuning round (default: latest)")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--quick", action="store_true", help="tiny runs (~20 min) to check everything works; "
                     "writes to outputs/night_quick and never touches real results")
@@ -489,7 +546,10 @@ def main():
     if args.worker:
         return worker(args.worker)
 
-    global NIGHT, QUICK
+    CURRENT_ROUND = args.round
+    R = ROUNDS[CURRENT_ROUND]
+    NOISE, CANDIDATES = R["noise"], R["candidates"]
+    NIGHT = Path("outputs") / R["dir"]
     if args.quick:
         NIGHT, QUICK = Path("outputs") / "night_quick", dict(QUICK_SETTINGS)
     deadline = parse_deadline(args.deadline)
@@ -498,9 +558,10 @@ def main():
     state["skipped"] = []
     if args.dry_run:
         total = 0.0
-        print(f"deadline: {deadline or 'none'}; {args.parallel} runs at a time")
-        plan = [("tune", len(CANDIDATES) + 1), ("real", 3 + N_REAL), ("ensemble", N_HARBOURS),
-                ("placement", 3), ("final", len(FINAL_LAYOUTS) + len(EXTRA_SEEDS))]
+        print(f"round {CURRENT_ROUND} -> {NIGHT}; deadline: {deadline or 'none'}; {args.parallel} runs at a time")
+        sizes = {"tune": len(CANDIDATES) + 1, "real": 3 + N_REAL, "ensemble": N_HARBOURS, "placement": 3,
+                 "final": len(FINAL_LAYOUTS) + len(EXTRA_SEEDS)}
+        plan = [(st, sizes[st]) for st in R["stages"]]
         for stage, n in plan:
             minutes = n * clock.estimate(make_job(stage, "x", {}, TUNE_LAYOUT), 8 // args.parallel) / args.parallel
             total += minutes
@@ -508,20 +569,25 @@ def main():
         print(f"  total ~{total / 60:.1f} h + report; tuning candidates cost extra: "
               + ", ".join(f"{n} x{cost_factor(c):.1f}" for n, c in CANDIDATES.items()))
         return
-    log(f"night run started; deadline {deadline or 'none'}; {args.parallel} runs at a time")
+    log(f"night run started (round {CURRENT_ROUND}); deadline {deadline or 'none'}; {args.parallel} runs at a time")
     only = args.only
     changes = {}
-    if only in (None, "tune"):
+    wants = lambda st: st in R["stages"] and only in (None, st)        # noqa: E731
+    changes = None
+    if wants("tune"):
         changes = stage_tune(clock, args.parallel, state)
     elif (NIGHT / "chosen_config.json").exists():
         changes = json.loads((NIGHT / "chosen_config.json").read_text())["changes"]
-    if only in (None, "real"):
+    if changes is None and any(wants(st) for st in ("real", "ensemble", "placement", "final")):
+        log("  no settings chosen yet: later stages wait")
+        changes = {} if only else None
+    if changes is not None and wants("real"):
         stage_real(changes, clock, args.parallel, state)
-    if only in (None, "ensemble"):
+    if changes is not None and wants("ensemble"):
         stage_ensemble(changes, clock, args.parallel, state)
-    if only in (None, "placement"):
+    if changes is not None and wants("placement"):
         stage_placement(changes, clock, args.parallel, state)
-    if only in (None, "final"):
+    if changes is not None and wants("final") and (NIGHT / "chosen_config.json").exists():
         stage_final(changes, clock, args.parallel, state)
     save_state(state)
     if only in (None, "report"):

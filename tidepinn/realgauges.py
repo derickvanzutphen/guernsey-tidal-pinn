@@ -15,13 +15,12 @@ from pathlib import Path
 import numpy as np
 
 from . import harmonics
+from .region import REGION
 
 GAUGE_DIR = Path("data") / "real_gauges"
-REAL_GAUGES = {  # IOC code: (name, lat, lon)
-    "jers": ("St Helier, Jersey", 49.18, -2.12),
-    "diel": ("Dielette, France", 49.55, -1.86),
-    "cher": ("Cherbourg, France", 49.65, -1.63),
-}
+# IOC code: (name, lat, lon), from the active region file (Channel Islands: St Helier,
+# Dielette, Cherbourg). Codes: https://www.ioc-sealevelmonitoring.org/list.php
+REAL_GAUGES = {code: (str(v[0]), float(v[1]), float(v[2])) for code, v in REGION["real_gauges"].items()}
 IOC_URL = ("https://www.ioc-sealevelmonitoring.org/service.php?query=data&code={code}"
            "&timestart={a}&timestop={b}&format=json")
 

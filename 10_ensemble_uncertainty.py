@@ -31,10 +31,10 @@ import numpy as np
 
 from tidepinn import experiment, harmonics
 from tidepinn.geometry import Domain, distance_to_land, gauge_layout
+from tidepinn.region import points
 from tidepinn.train import load_model
 
-PLACES = {"Guernsey": (49.45, -2.58), "Alderney": (49.71, -2.20), "Sark": (49.43, -2.36),
-          "Herm": (49.47, -2.45), "Jersey": (49.22, -2.13), "Cotentin (France)": (49.60, -1.85)}
+PLACES = points("places") or points("harbours") or {"the map centre": (0.0, 0.0)}   # labels, from the region file
 
 
 def spearman(a, b) -> float:
@@ -110,7 +110,7 @@ def main():
     cv = float(np.sqrt(np.mean([h["rmse_m"] ** 2 for h in heldout])))
     true_h = float(np.sqrt(np.mean(dh[:, ungauged] ** 2)))
     full_true_h = None
-    full_ck = Path("outputs") / experiment.layout_tag(args.base_layout) / "metrics.json"
+    full_ck = experiment.OUT_DIR / experiment.layout_tag(args.base_layout) / "metrics.json"
     if args.full_result and Path(args.full_result).exists():
         full_true_h = json.loads(Path(args.full_result).read_text())["metrics"]["h_rmse_ungauged_m"]
     elif cfg0.get("region", "channel") == "channel" and full_ck.exists():
@@ -137,7 +137,7 @@ def main():
     res = {"members": paths, "n_members": M, "currents": cur, "heldout": heldout,
            "cross_validation_sea_level_error_m": cv, "true_sea_level_error_ensemble_mean_m": true_h,
            "true_sea_level_error_full_layout_m": full_true_h, "placement": placement}
-    out = Path("outputs")
+    out = experiment.OUT_DIR
     experiment.save_json(res, out / f"uncertainty_{args.tag}.json")
 
     md = [f"# Uncertainty: {M} networks, each trained without one {args.base_layout} gauge", "",

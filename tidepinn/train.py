@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import copy
 import json
+import math
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -23,9 +24,12 @@ import torch
 from . import harmonics
 from .data import TideData
 from .geometry import (Bathymetry, Domain, coast_faces, distance_to_land, gauge_layout, ocean_quads,
-                       sample_in_quads)
+                       sample_groups, sample_in_quads, wet_triples)
+from .constants import CONSTITUENTS_DEG_PER_HOUR, DRAG_COEFF
 from .model import HarmonicField
 from .physics import coast_normal_flow, residuals
+
+DRAG_RANGE = (DRAG_COEFF / 10.0, DRAG_COEFF * 10.0)   # bounds for a learned drag coefficient
 
 
 @dataclass
@@ -40,10 +44,10 @@ class TrainConfig:
     n_coast: int = 1024
     w_data: float = 1.0
     # Weights tuned on layout random:25:0 only (see tools/tune.py, outputs/tuning.md).
-    # Mass is weighted very lightly on purpose: the AMM15 fields, re-gridded from the
-    # model's native rotated grid, violate the continuous mass equation (about 50% of
-    # the tidal rise and fall offshore, 240% near coasts), so a strong mass term pulls
-    # away from the truth (1e-4 and 1e-3 were worse); switching it off is worse too.
+    # Mass is weighted very lightly on purpose: in the AMM15 truth (re-gridded from the
+    # model's native rotated grid) inflow and outflow nearly cancel, so their ~8% error
+    # becomes ~60% of the tidal rise and fall offshore (more near coasts); a strong mass
+    # term pulls away from the truth (1e-4 and 1e-3 were worse); off is worse too (README).
     w_mass: float = 1e-5
     w_mom: float = 1e-1
     # The no-flow-into-land penalty is OFF by default: on the 1.5 km staircase
@@ -51,8 +55,7 @@ class TrainConfig:
     # narrow channels (Little Russel peak 0.73 -> 1.33 m/s without it).
     w_coast: float = 0.0
     # Apply the mass equation only at points at least this many grid cells
-    # from land (0 = everywhere). The AMM15 truth itself satisfies mass to
-    # ~50% in open water but only ~240% next to coasts (see README).
+    # from land (0 = everywhere): the truth's mass balance is worst next to coasts.
     mass_min_coast_dist: float = 0.0
     warmup_steps: int = 300          # data-only steps before physics switches on
     ramp_steps: int = 300            # physics weights ramp linearly from 0 to full
@@ -88,17 +91,54 @@ class TrainConfig:
     fourier_sigma2: float = 5.0      # second, finer Fourier embedding (multi-scale features; 0 = off).
                                      # Chosen in tuning round 2 (overnight): 0.293 -> 0.257 m/s (layout A)
     region: str = "channel"          # which data set (see experiment.REGIONS)
+    # Physics on a bigger box than the gauges and the scoring (e.g. "wide"): moves the
+    # edge of the computation away from the area of interest. "" = same as region.
+    # The gauges are chosen on `region` and must exist in the bigger grid.
+    physics_region: str = ""
+    drag: float = DRAG_COEFF         # bottom-drag coefficient (the start value if learn_drag)
+    # Lessons from the grid solver (tidepinn/inverse.py), all 0 = off:
+    mass_group: int = 0              # average the mass residual over groups of this many nearby points
+    mass_radius: float = 1.5         # half-width of those groups, in grid cells
+    w_smooth_h: float = 0.0          # roughness (second differences between cells) of sea level
+    w_smooth_uv: float = 0.0         # the same for the currents
+    w_amp: float = 0.0               # pull the mean flow and shallow-water constituents towards zero
+    w_prior: float = 0.0             # pull the currents towards the grid solver's solution
+    n_cells: int = 512               # cells (and wet triples) drawn per step for these four terms
+    learn_drag: bool = False         # learn the bottom-drag coefficient (one number) with the network
     gauge_data: str = "model"        # "real": real gauges in the layout give OBSERVED sea level
     seed: int = 0
     log_every: int = 200
     threads: int = 0                 # 0 = PyTorch default
 
 
-def cell_norm(td: TideData, idx=None):
-    """Normalised (xn, yn) of ocean-cell centres (grid-index based, matches Bathymetry)."""
+def grid_of(td: TideData) -> dict:
+    """The grid a network was trained on: its inputs are positions normalised to it."""
+    return {"lat0": float(td.lat[0]), "lat1": float(td.lat[-1]), "lon0": float(td.lon[0]),
+            "lon1": float(td.lon[-1]), "ny": int(td.ocean.shape[0]), "nx": int(td.ocean.shape[1])}
+
+
+def map_cells(src: TideData, idx, dst: TideData) -> np.ndarray:
+    """Indices in `dst` of the cells `idx` of `src` (the same grid points on a bigger grid)."""
+    key = {(round(float(a), 4), round(float(b), 4)): k for k, (a, b) in enumerate(zip(*dst.cell_latlon()))}
+    lat, lon = src.cell_latlon(idx)
+    out = [key.get((round(float(a), 4), round(float(b), 4))) for a, b in zip(lat, lon)]
+    if any(k is None for k in out):
+        raise ValueError("some cells are not sea cells of the bigger grid")
+    return np.array(out, dtype=int)
+
+
+def cell_norm(td: TideData, idx=None, grid: dict | None = None):
+    """Normalised (xn, yn) of ocean-cell centres (grid-index based, matches Bathymetry).
+    With `grid` (a network's training grid, see grid_of), the positions are expressed
+    on that grid instead, e.g. to evaluate a network trained on a bigger box."""
     idx = np.arange(td.n_ocean) if idx is None else np.asarray(idx)
     ny, nx = td.ocean.shape
-    return 2.0 * td.cols[idx] / (nx - 1) - 1.0, 2.0 * td.rows[idx] / (ny - 1) - 1.0
+    if grid is None or grid == grid_of(td):
+        return 2.0 * td.cols[idx] / (nx - 1) - 1.0, 2.0 * td.rows[idx] / (ny - 1) - 1.0
+    lat, lon = td.cell_latlon(idx)
+    col = np.rint((lon - grid["lon0"]) / (grid["lon1"] - grid["lon0"]) * (grid["nx"] - 1))
+    row = np.rint((lat - grid["lat0"]) / (grid["lat1"] - grid["lat0"]) * (grid["ny"] - 1))
+    return 2.0 * col / (grid["nx"] - 1) - 1.0, 2.0 * row / (grid["ny"] - 1) - 1.0
 
 
 def build_model(cfg: TrainConfig) -> HarmonicField:
@@ -109,12 +149,20 @@ def build_model(cfg: TrainConfig) -> HarmonicField:
 
 
 def train(td: TideData, cfg: TrainConfig, ckpt_path: str | Path, verbose: bool = True):
+    if cfg.mass_group > 1 and (cfg.adapt_frac > 0 or cfg.mass_min_coast_dist > 0):
+        raise ValueError("mass_group cannot be combined with adapt_frac or mass_min_coast_dist")
     if cfg.threads:
         torch.set_num_threads(cfg.threads)
     torch.manual_seed(cfg.seed)
     rng = np.random.default_rng(cfg.seed)
     T = lambda a: torch.as_tensor(a, dtype=torch.float32)          # noqa: E731
 
+    gauge_td = td                                                   # gauges (and scoring) live here
+    if cfg.physics_region and cfg.physics_region != cfg.region:
+        from .experiment import load_region
+        td = load_region(cfg.physics_region)                        # physics on the bigger grid
+        if not np.array_equal(td.t_hours, gauge_td.t_hours) or td.t0 != gauge_td.t0:
+            raise ValueError("physics_region must cover the same hours as region")
     domain = Domain.from_data(td)
     bathy = Bathymetry(td, domain)
     quads = ocean_quads(td)
@@ -124,7 +172,12 @@ def train(td: TideData, cfg: TrainConfig, ckpt_path: str | Path, verbose: bool =
     train_mask, _ = td.time_split(cfg.split)
     t_train = td.t_hours[train_mask]
 
-    gauge_idx, labels = gauge_layout(td, cfg.layout)
+    gauge_idx, labels = gauge_layout(gauge_td, cfg.layout)
+    if gauge_td is not td:
+        g_src = gauge_idx
+        gauge_idx = map_cells(gauge_td, gauge_idx, td)
+        if not np.allclose(td.h[:, gauge_idx], gauge_td.h[:, g_src], atol=1e-3, equal_nan=True):
+            raise ValueError("sea level at the gauges differs between the two regions")
     if cfg.gauge_data == "real":
         from .realgauges import inject
         td = inject(td, gauge_idx, labels, train_mask)              # observed sea level at real gauges
@@ -142,7 +195,14 @@ def train(td: TideData, cfg: TrainConfig, ckpt_path: str | Path, verbose: bool =
 
     model = build_model(cfg)
     phi_train, _ = model.time_basis(t_train)                        # (T, P)
-    opt = torch.optim.Adam(model.parameters(), lr=cfg.lr)
+    log_drag = torch.nn.Parameter(torch.tensor(math.log(cfg.drag))) if cfg.learn_drag else None
+
+    def drag():
+        if log_drag is None:
+            return cfg.drag
+        return torch.exp(log_drag).clamp(*DRAG_RANGE)
+
+    opt = torch.optim.Adam(list(model.parameters()) + ([log_drag] if log_drag is not None else []), lr=cfg.lr)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, cfg.steps, eta_min=cfg.lr * cfg.lr_final_frac)
 
     def data_loss():
@@ -150,12 +210,14 @@ def train(td: TideData, cfg: TrainConfig, ckpt_path: str | Path, verbose: bool =
         return (err2.mean() if obs_w is None else (obs_w * err2).sum() / obs_w.sum()) / h_var
 
     def physics_losses(xn, yn, tc, coast_k, tb):
-        rm, ru, rv = residuals(model, bathy, domain, T(xn), T(yn), tc)
+        rm, ru, rv = residuals(model, bathy, domain, T(xn), T(yn), tc, drag=drag())
         if cfg.mass_min_coast_dist > 0:
             r_i = np.rint((yn + 1.0) * 0.5 * (ny - 1)).astype(int)
             c_i = np.rint((xn + 1.0) * 0.5 * (nx - 1)).astype(int)
             keep = T(dist_land[r_i, c_i] >= cfg.mass_min_coast_dist)
             loss_mass = (keep * rm ** 2).sum() / keep.sum().clamp(min=1.0)
+        elif cfg.mass_group > 1:
+            loss_mass = (rm[:len(rm) // cfg.mass_group * cfg.mass_group].view(-1, cfg.mass_group).mean(1) ** 2).mean()
         else:
             loss_mass = (rm ** 2).mean()
         loss_mom = 0.5 * ((ru ** 2).mean() + (rv ** 2).mean())
@@ -164,6 +226,37 @@ def train(td: TideData, cfg: TrainConfig, ckpt_path: str | Path, verbose: bool =
             un = coast_normal_flow(model, *(T(a[coast_k]) for a in (cxn, cyn, cnx, cny)), tb)
             loss_coast = (un ** 2).mean()
         return loss_mass, loss_mom, loss_coast
+
+    # --- terms on the grid cells (lessons from the grid solver) ---
+    use_cells = max(cfg.w_smooth_h, cfg.w_smooth_uv, cfg.w_amp, cfg.w_prior) > 0
+    if use_cells:
+        from .inverse import SHALLOW, variational_inverse
+        ax_t, ay_t = (T(a) for a in cell_norm(td))
+        triples = torch.as_tensor(wet_triples(td))
+        names = list(CONSTITUENTS_DEG_PER_HOUR)
+        weak = [0] + [1 + i + k * len(names) for k in (0, 1) for i, n in enumerate(names) if n in SHALLOW]
+        power = torch.full((model.n_coef,), 0.5)                    # time mean of cos^2 = 1/2
+        power[0] = 1.0
+        prior = None
+        if cfg.w_prior > 0:
+            sol = variational_inverse(td, gauge_idx, train_mask, harmonics.omegas_rad_per_hour())
+            prior = T(np.stack(sol)[1:].transpose(2, 0, 1))         # (N, 2, 1+2K): currents only
+
+    def cell_losses():
+        loss = 0.0
+        if max(cfg.w_smooth_h, cfg.w_smooth_uv) > 0:
+            k = triples[torch.as_tensor(rng.integers(0, len(triples), cfg.n_cells))].T.reshape(-1)
+            c = model.coeffs(ax_t[k], ay_t[k]).view(3, cfg.n_cells, 3, -1)
+            rough = ((c[0] - 2.0 * c[1] + c[2]) ** 2 * power).sum(-1).mean(0)
+            loss = loss + cfg.w_smooth_h * rough[0] + cfg.w_smooth_uv * (rough[1] + rough[2])
+        if cfg.w_amp > 0 or prior is not None:
+            k = torch.as_tensor(rng.integers(0, len(ax_t), cfg.n_cells))
+            uv = model.coeffs(ax_t[k], ay_t[k])[:, 1:]
+            if cfg.w_amp > 0:
+                loss = loss + cfg.w_amp * (uv[..., weak] ** 2 * power[weak]).sum((1, 2)).mean()
+            if prior is not None:
+                loss = loss + cfg.w_prior * ((uv - prior[k]) ** 2 * power).sum((1, 2)).mean()
+        return loss
 
     w_mom = [cfg.w_mom]                                             # mutable: may be balanced
 
@@ -175,13 +268,22 @@ def train(td: TideData, cfg: TrainConfig, ckpt_path: str | Path, verbose: bool =
             loss_mass, loss_mom, loss_coast = physics_losses(xn, yn, tc, coast_k, tb)
             total = total + ramp * (cfg.w_mass * loss_mass + w_mom[0] * loss_mom
                                     + (cfg.w_coast * loss_coast if loss_coast is not None else 0.0))
+            if use_cells:
+                loss_cells = cell_losses()
+                total = total + ramp * loss_cells
+                parts["cells"] = float(loss_cells.detach())
             parts.update(mass=float(loss_mass.detach()), mom=float(loss_mom.detach()), w_mom=w_mom[0],
                          coast=float(loss_coast.detach()) if loss_coast is not None else float("nan"))
         return total, parts
 
     def draw_points(n):
-        xn, yn = sample_in_quads(quads, td, n, rng)
-        tc = rng.uniform(t_train[0], t_train[-1], n)
+        if cfg.mass_group > 1:                                      # groups of nearby points at one time
+            n = n // cfg.mass_group * cfg.mass_group
+            xn, yn = sample_groups(quads, td, n // cfg.mass_group, cfg.mass_group, cfg.mass_radius, rng)
+            tc = np.repeat(rng.uniform(t_train[0], t_train[-1], n // cfg.mass_group), cfg.mass_group)
+        else:
+            xn, yn = sample_in_quads(quads, td, n, rng)
+            tc = rng.uniform(t_train[0], t_train[-1], n)
         coast_k = rng.integers(0, len(cxn), cfg.n_coast)
         tb = rng.uniform(t_train[0], t_train[-1], cfg.n_coast)
         return xn, yn, tc, coast_k, tb
@@ -194,7 +296,8 @@ def train(td: TideData, cfg: TrainConfig, ckpt_path: str | Path, verbose: bool =
         pt = rng.uniform(t_train[0], t_train[-1], cfg.adapt_pool)
         e = []
         for i in range(0, cfg.adapt_pool, 4096):
-            _, ru, rv = residuals(model, bathy, domain, T(pxn[i:i + 4096]), T(pyn[i:i + 4096]), pt[i:i + 4096])
+            _, ru, rv = residuals(model, bathy, domain, T(pxn[i:i + 4096]), T(pyn[i:i + 4096]), pt[i:i + 4096],
+                                  drag=drag())
             e.append(torch.sqrt(ru ** 2 + rv ** 2).detach().numpy())
         e = np.concatenate(e).astype(np.float64)
         w = np.minimum(e, np.percentile(e, 99)) ** cfg.adapt_k         # clip outliers
@@ -211,6 +314,8 @@ def train(td: TideData, cfg: TrainConfig, ckpt_path: str | Path, verbose: bool =
         return xn, yn, tc
 
     history: dict[str, list] = {k: [] for k in ("step", "total", "data", "mass", "mom", "coast", "w_mom", "seconds")}
+    if log_drag is not None:
+        history["drag"] = []
     t_start = time.time()
 
     def log(step, total, parts, tag=""):
@@ -218,9 +323,12 @@ def train(td: TideData, cfg: TrainConfig, ckpt_path: str | Path, verbose: bool =
         history["seconds"].append(time.time() - t_start)
         for k in ("data", "mass", "mom", "coast", "w_mom"):
             history[k].append(parts.get(k, float("nan")))
+        if log_drag is not None:
+            history["drag"].append(float(drag()))
+            parts = {**parts, "drag": float(drag())}
         if verbose:
             rmse_cm = 100.0 * np.sqrt(parts["data"] * h_var)
-            extra = "".join(f" {k}={parts[k]:.3e}" for k in ("mass", "mom", "coast")
+            extra = "".join(f" {k}={parts[k]:.3e}" for k in ("mass", "mom", "coast", "cells", "drag")
                             if k in parts and np.isfinite(parts[k]))
             if cfg.balance != "none" and "w_mom" in parts:
                 extra += f" w_mom={parts['w_mom']:.3f}"
@@ -229,7 +337,8 @@ def train(td: TideData, cfg: TrainConfig, ckpt_path: str | Path, verbose: bool =
 
     if verbose:
         mode = "PINN" if cfg.physics else "data-only"
-        print(f"[{mode}] region={cfg.region} layout={cfg.layout} gauges={len(gauge_idx)} "
+        print(f"[{mode}] region={cfg.region}" + (f" physics on {cfg.physics_region} ({td.n_ocean} cells)"
+              if gauge_td is not td else "") + f" layout={cfg.layout} gauges={len(gauge_idx)} "
               f"gauge_data={cfg.gauge_data} train hours={t_train.size} steps={cfg.steps} colloc={cfg.n_colloc}"
               + (f" adapt={cfg.adapt_frac}" if cfg.adapt_frac else "")
               + (f" lbfgs={cfg.lbfgs_iters}" if cfg.lbfgs_iters else ""))
@@ -256,7 +365,7 @@ def train(td: TideData, cfg: TrainConfig, ckpt_path: str | Path, verbose: bool =
 
         opt.zero_grad(set_to_none=True)
         total.backward()
-        torch.nn.utils.clip_grad_norm_(model.parameters(), 10.0)
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 10.0)     # (the drag parameter is not clipped)
         opt.step()
         sched.step()
         if step % cfg.log_every == 0 or step == cfg.steps - 1:
@@ -303,8 +412,11 @@ def train(td: TideData, cfg: TrainConfig, ckpt_path: str | Path, verbose: bool =
 
     ckpt_path = Path(ckpt_path)
     ckpt_path.parent.mkdir(parents=True, exist_ok=True)
+    model.train_grid = grid_of(td)
     torch.save({"state_dict": model.state_dict(), "config": asdict(cfg), "history": history,
-                "gauge_idx": [int(i) for i in gauge_idx], "gauge_labels": labels}, ckpt_path)
+                "gauge_idx": [int(i) for i in gauge_idx], "gauge_labels": labels,
+                "grid": model.train_grid,
+                "drag": float(drag()) if log_drag is not None else None}, ckpt_path)
     with open(ckpt_path.with_suffix(".history.json"), "w") as fh:
         json.dump({"config": asdict(cfg), "history": history}, fh, indent=1)
     if verbose:
@@ -318,4 +430,5 @@ def load_model(ckpt_path: str | Path) -> tuple[HarmonicField, dict]:
     model = build_model(cfg)
     model.load_state_dict(ck["state_dict"])
     model.eval()
+    model.train_grid = ck.get("grid")                # None for older checkpoints: trained on the region grid
     return model, ck

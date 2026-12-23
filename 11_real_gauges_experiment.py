@@ -26,6 +26,7 @@ import numpy as np
 from tidepinn import experiment, harmonics
 from tidepinn.geometry import gauge_layout
 from tidepinn.realgauges import REAL_GAUGES, inject
+from tidepinn.region import REGION
 from tidepinn.train import load_model
 
 LABELS = {"real_gauges_model_data": "3 real gauges, fed MODEL sea level (control)",
@@ -99,7 +100,7 @@ def main():
                "gauge it never saw (RMS error over the test period):", "",
                "| Gauge left out | Hours compared | PINN (m) | Classical (m) |", "|---|---|---|---|"]
         md += [f"| {x['gauge']} | {x['hours']:,} | {x['pinn_m']:.3f} | {x['classical_m']:.3f} |" for x in loo]
-    out = Path("outputs")
+    out = experiment.OUT_DIR
     (out / f"{args.tag}.md").write_text("\n".join(md) + "\n")
     experiment.save_json({"table": table, "leave_one_out": loo, "no_current_ms": zero}, out / f"{args.tag}.json")
 
@@ -118,7 +119,9 @@ def main():
     ax[0].plot(-2.528, 49.455, "*", color="#f47230", ms=13, mec="k")
     ax[0].annotate("St Peter Port (no public gauge)", (-2.528, 49.455), xytext=(5, -12), textcoords="offset points",
                    color="white", fontsize=8)
-    ax[0].plot([-3.0, -2.0, -2.0, -3.0, -3.0], [49.2, 49.2, 49.89, 49.89, 49.2], color="white", lw=1, ls="--")
+    b = REGION["box"]                                     # the main study box
+    ax[0].plot([b["lon_min"], b["lon_max"], b["lon_max"], b["lon_min"], b["lon_min"]],
+               [b["lat_min"], b["lat_min"], b["lat_max"], b["lat_max"], b["lat_min"]], color="white", lw=1, ls="--")
     ax[0].set_title("Real tide gauges (triangles); dashed: main study area")
     if series is not None:
         t_dt = np.datetime64(td.t0) + (td.t_hours[test] * 3600).astype("timedelta64[s]")

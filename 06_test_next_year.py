@@ -17,6 +17,7 @@ import argparse
 
 import numpy as np
 
+from tidepinn.region import REGION
 from tidepinn import baselines, data, experiment, harmonics, metrics
 from tidepinn.geometry import gauge_layout
 from tidepinn.train import load_model
@@ -25,7 +26,7 @@ from tidepinn.train import load_model
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--year", type=int, default=2026)
-    ap.add_argument("--data-dir", default="data")
+    ap.add_argument("--data-dir", default=REGION["data_dir"])
     ap.add_argument("--split", default=experiment.DEFAULT_SPLIT)
     args = ap.parse_args()
 
@@ -53,11 +54,15 @@ def main():
         g, _ = gauge_layout(td, spec)
         res = {k: run(c, g) for k, c in experiment.baseline_coefs(td, spec, args.split).items()}
         best = min(res, key=lambda k: res[k]["vector_rmse_ms"])
-        res["PINN (physics-informed)"] = run(experiment.pinn_coefs(model, td), g)
+        pinn = experiment.pinn_coefs(model, td)
+        solver = experiment.solver_coefs(td, spec, args.split, experiment.solver_cache(spec))
+        res[experiment.SOLVER] = run(solver, g)
+        res[experiment.PINN] = run(pinn, g)
+        res[experiment.HYBRID] = run(experiment.hybrid_coefs(pinn, solver), g)
         experiment.save_json(res, d / f"metrics_{args.year}.json")
-        rows.append((d.name, res[best], res["PINN (physics-informed)"]))
-        print(f"{d.name}: classical {res[best]['vector_rmse_ms']:.3f}  "
-              f"PINN {res['PINN (physics-informed)']['vector_rmse_ms']:.3f} m/s")
+        rows.append((d.name, *(res[k] for k in (best, experiment.SOLVER, experiment.PINN, experiment.HYBRID))))
+        print(f"{d.name}: simple classical, solver, PINN, hybrid = "
+              + ", ".join(f"{m['vector_rmse_ms']:.3f}" for m in rows[-1][1:]) + " m/s", flush=True)
 
     lines = [
         f"# Results on an unseen year: {args.year} ({tdy.t_hours.size // 24} days of hourly data)",
@@ -67,13 +72,11 @@ def main():
         f"TRUE 2025 currents (upper bound) = {oracle['vector_rmse_ms']:.3f} m/s current, "
         f"{oracle['h_rmse_ungauged_m']:.3f} m sea level.",
         "",
-        "| Gauges | Best classical: currents (m/s) | PINN: currents (m/s) | Best classical: sea level (m) "
-        "| PINN: sea level (m) |",
-        "|---|---|---|---|---|",
     ]
-    for tag, b, p in rows:
-        lines.append(f"| {tag} | {b['vector_rmse_ms']:.3f} | {p['vector_rmse_ms']:.3f} | "
-                     f"{b['h_rmse_ungauged_m']:.3f} | {p['h_rmse_ungauged_m']:.3f} |")
+    for title, key in (("Currents: error in m/s", "vector_rmse_ms"), ("Sea level: error in m", "h_rmse_ungauged_m")):
+        lines += [f"## {title}", "", "| Gauges | Simple classical | Grid solver | PINN | PINN + grid solver (average) |",
+                  "|---|---|---|---|---|"]
+        lines += [f"| {tag} | " + " | ".join(f"{m[key]:.3f}" for m in ms) + " |" for tag, *ms in rows] + [""]
     (out / f"results_{args.year}.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 
