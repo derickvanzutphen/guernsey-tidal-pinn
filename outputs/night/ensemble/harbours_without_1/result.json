@@ -1,0 +1,57 @@
+{
+  "job": {
+    "stage": "ensemble",
+    "name": "harbours_without_1",
+    "dir": "outputs/night/ensemble/harbours_without_1",
+    "config": {
+      "fourier_sigma2": 5.0,
+      "layout": "harbours~1",
+      "region": "channel",
+      "gauge_data": "model",
+      "seed": 101,
+      "log_every": 500,
+      "threads": 4
+    },
+    "heldout_from": "harbours"
+  },
+  "minutes": 78.68002201318741,
+  "metrics": {
+    "h_rmse_ungauged_m": 0.44349777759115216,
+    "h_rmse_at_gauges_m": 0.2239275882336723,
+    "u_rmse_ms": 0.4950261861529712,
+    "v_rmse_ms": 0.5270538412307545,
+    "vector_rmse_ms": 0.7230744612647092,
+    "speed_rmse_ms": 0.6634403067262238,
+    "relative_vector_error": 0.8898234414724998,
+    "sites": {
+      "Little Russel": {
+        "peak_speed_true_ms": 1.8393659455607225,
+        "peak_speed_pred_ms": 0.5877268397617832,
+        "mean_cubed_speed_error_pct": -96.6716665392417
+      },
+      "Big Russel": {
+        "peak_speed_true_ms": 2.3669545035835164,
+        "peak_speed_pred_ms": 0.5444634510442328,
+        "mean_cubed_speed_error_pct": -98.58471973351551
+      },
+      "Alderney Race": {
+        "peak_speed_true_ms": 3.4672449317589833,
+        "peak_speed_pred_ms": 0.4975511254962589,
+        "mean_cubed_speed_error_pct": -99.79501312429984
+      },
+      "The Swinge": {
+        "peak_speed_true_ms": 3.3015776763422164,
+        "peak_speed_pred_ms": 0.3439502420306929,
+        "mean_cubed_speed_error_pct": -99.92696136186639
+      }
+    }
+  },
+  "lbfgs": null,
+  "heldout": {
+    "label": "Braye (Alderney)",
+    "cell": 1298,
+    "hours": 2208,
+    "rmse_m": 0.5803353321720339,
+    "corr": 0.9681515245471317
+  }
+}

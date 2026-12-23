@@ -1,0 +1,15 @@
+{
+  "stage": "tune",
+  "name": "balance",
+  "dir": "outputs/night/tune/balance",
+  "config": {
+    "balance": "gradnorm",
+    "layout": "random:25:0",
+    "region": "channel",
+    "gauge_data": "model",
+    "seed": 0,
+    "log_every": 500,
+    "threads": 4
+  },
+  "heldout_from": null
+}

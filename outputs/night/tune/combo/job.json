@@ -1,0 +1,20 @@
+{
+  "stage": "tune",
+  "name": "combo",
+  "dir": "outputs/night/tune/combo",
+  "config": {
+    "adapt_frac": 1.0,
+    "adapt_k": 1.0,
+    "adapt_c": 1.0,
+    "adapt_pool": 32768,
+    "adapt_every": 250,
+    "fourier_sigma2": 5.0,
+    "layout": "random:25:0",
+    "region": "channel",
+    "gauge_data": "model",
+    "seed": 0,
+    "log_every": 500,
+    "threads": 8
+  },
+  "heldout_from": null
+}

@@ -1,0 +1,96 @@
+{
+  "members": [
+    "outputs/night/ensemble/harbours_without_0/model.pt",
+    "outputs/night/ensemble/harbours_without_1/model.pt",
+    "outputs/night/ensemble/harbours_without_2/model.pt",
+    "outputs/night/ensemble/harbours_without_3/model.pt",
+    "outputs/night/ensemble/harbours_without_4/model.pt"
+  ],
+  "n_members": 5,
+  "currents": {
+    "ensemble_mean_current_error_ms": 0.498079776763916,
+    "spread_ms": 0.21435500025473667,
+    "spread_to_error_ratio": 0.43036278575176606,
+    "spearman_spread_vs_error_across_map": 0.6961632628903568,
+    "within_1_spread": 0.22131444220242477,
+    "within_1.96_spread": 0.4396668009763361,
+    "z_std": 4.468625845054352
+  },
+  "heldout": [
+    {
+      "gauge": "St Peter Port (Guernsey)",
+      "rmse_m": 0.22425004839897156
+    },
+    {
+      "gauge": "Braye (Alderney)",
+      "rmse_m": 0.5803353786468506
+    },
+    {
+      "gauge": "Maseline (Sark)",
+      "rmse_m": 0.21825864911079407
+    },
+    {
+      "gauge": "Rosaire (Herm)",
+      "rmse_m": 0.21826550364494324
+    },
+    {
+      "gauge": "Bonne Nuit (Jersey)",
+      "rmse_m": 0.26002392172813416
+    }
+  ],
+  "cross_validation_sea_level_error_m": 0.33165233114816267,
+  "true_sea_level_error_ensemble_mean_m": 0.30621784925460815,
+  "true_sea_level_error_full_layout_m": 0.283696458079812,
+  "placement": {
+    "chosen": [
+      [
+        49.513519287109375,
+        -2.515151023864746
+      ],
+      [
+        49.47296905517578,
+        -2.6363630294799805
+      ],
+      [
+        49.25675964355469,
+        -2.21212100982666
+      ]
+    ],
+    "random": [
+      [
+        [
+          49.25675964355469,
+          -2.2727270126342773
+        ],
+        [
+          49.44594955444336,
+          -2.666666030883789
+        ],
+        [
+          49.513519287109375,
+          -2.515151023864746
+        ]
+      ],
+      [
+        [
+          49.27027130126953,
+          -2.2424240112304688
+        ],
+        [
+          49.5,
+          -2.5757570266723633
+        ],
+        [
+          49.40541076660156,
+          -2.606060028076172
+        ]
+      ]
+    ],
+    "chosen_near": [
+      "Herm",
+      "Guernsey",
+      "Jersey"
+    ],
+    "rule": "coastal sea cells away from the map edge, >= 6 km from existing gauges, >= 8 km apart"
+  }
+}

@@ -9,14 +9,18 @@ A physics-informed neural network (PINN) reconstructs depth-averaged tidal curre
 everywhere in a 72 x 77 km box around the Channel Islands from **sea level at a few gauges
 only**: it never sees a current measurement. Against a classical method given the same
 inputs, it is more accurate on every gauge layout tested and on a whole year it never saw:
-with 25 or more gauges it **roughly halves the current error**, and with just the five island
-harbours it cuts it to a third.
+with 25 or more gauges it **cuts the current error by half to two-thirds**, and with just the
+five island harbours to **under a third**. It also works when fed **real tide-gauge records**
+instead of model data, and it can estimate its own error without being shown the answers.
 
 ![currents through a spring tide: ocean model vs PINN vs classical](outputs/figures/demo.gif)
 
 **[Interactive demo](docs/index.html)**: the same spring tide with flow particles, a layout
 switch and a linked hover readout (open `docs/index.html` in a browser, or see the GitHub
 Pages site). **[How it works, in plain English](docs/EXPLAINED.md)**.
+
+Built in Guernsey by Derick van Zutphen, directing **Claude Code** (Anthropic's AI coding
+agent), on an ordinary laptop with no GPU: see [How this was built](#how-this-was-built).
 
 ## Why
 
@@ -32,6 +36,8 @@ energy.
 * **Truth:** Copernicus Marine AMM15 (1.5 km, `NWSHELF_ANALYSISFORECAST_PHY_004_013`),
   hourly sea level and depth-averaged currents for 2025 and Jan-Nov 2026; 1,713 sea cells.
   [Checked against real tide gauges](#is-the-truth-realistic) at Jersey and Dielette.
+* **A wider box** (49.1-49.9 N, 3.0-1.5 W, 2,510 sea cells, 2025) that contains three **real**
+  tide gauges (St Helier, Dielette, Cherbourg), for the [real-gauge experiment](#real-tide-gauges-as-inputs).
 * **Inputs:** sea level at a few "virtual gauges" (model cells), **January to September 2025**,
   plus the bathymetry. No current data at all.
 * **Tests:** (1) **October to December 2025**, the future of the training period, and
@@ -62,9 +68,11 @@ Design choices worth knowing:
 ### How the settings were chosen
 
 Every setting was tuned on **one** layout (25 random, A) and scored only on Oct-Dec 2025;
-the other five layouts and the year 2026 were never looked at while tuning. All eleven runs,
+the other five layouts and the year 2026 were never looked at while tuning. All sixteen runs,
 including the ones that made things worse, are in [`outputs/tuning.md`](outputs/tuning.md)
-(script: [`tools/tune.py`](tools/tune.py)). What they showed:
+(scripts: [`tools/tune.py`](tools/tune.py), [`tools/night_run.py`](tools/night_run.py)).
+
+**Round 1** (by hand, one change at a time):
 
 * **Momentum equation 10x stronger** than the first guess helped; 100x pulled the fit away
   from the gauges.
@@ -76,12 +84,29 @@ including the ones that made things worse, are in [`outputs/tuning.md`](outputs/
   [A finding about the data](#a-finding-about-the-data).
 * **Twice as many training steps** (6,000) left the overall error about the same but pushed
   the channel peaks much closer to the truth, so it is the final setting.
-* Finer spatial detail (Fourier features with a larger scale) made it worse.
+* Replacing the spatial scale of the Fourier features with a finer one made it worse.
 
-The final settings then improved **all six** layouts, not just the one they were tuned on
-(Oct-Dec 2025 current error, first settings -> final: harbours 0.57 -> 0.51, 10 random
-0.47 -> 0.41, 25 B 0.33 -> 0.31, 25 C 0.36 -> 0.31, 50 random 0.30 -> 0.28), and the Little
-Russel peak went from about 0.2 m/s to about 1.5 m/s on every random layout.
+These settings improved **all six** layouts, not just the one they were tuned on (harbours
+0.57 -> 0.51 m/s, 10 random 0.47 -> 0.41, 25 B 0.33 -> 0.31, 25 C 0.36 -> 0.31, 50 random
+0.30 -> 0.28), and the Little Russel peak went from about 0.2 m/s to about 1.5 m/s.
+
+**Round 2** (overnight, four techniques from the PINN literature, with the decision rule
+written into [`tools/night_run.py`](tools/night_run.py) *before* the runs: a change counts
+only if it beats the seed noise of 0.008 m/s, and never if it clearly weakens the channel
+peaks):
+
+| Technique | Current error, layout A (m/s) | Verdict |
+|---|---|---|
+| (round 1 settings) | 0.293 | reference |
+| Residual-based adaptive sampling (RAD; Wu et al. 2023) | 0.283 | helps |
+| L-BFGS polish after Adam | 0.293 | no change (the polish never beat its safety check) |
+| Gradient-norm loss balancing (Wang et al. 2021) | 0.302 | worse |
+| **Multi-scale Fourier features** (a second, finer scale *alongside* the first) | **0.257** | **chosen** |
+| Multi-scale + RAD | 0.258 | no better than multi-scale alone |
+
+Multi-scale features then improved **all six** layouts again, including the five never used
+for tuning (table below; previous settings: harbours 0.51, 10 random 0.41, 25 A/B/C
+0.29/0.31/0.31, 50 random 0.28).
 
 ## Results
 
@@ -92,15 +117,15 @@ Predicting no current at all scores 0.81 m/s; the harmonic oracle 0.07 m/s.
 
 | Gauges | Classical, Oct-Dec 2025 | **PINN, Oct-Dec 2025** | Classical, 2026 | **PINN, 2026** |
 |---|---|---|---|---|
-| 5 island harbours | 1.61 | **0.51** | 1.66 | **0.52** |
-| 10 random | 0.56 | **0.41** | 0.58 | **0.42** |
-| 25 random (A, tuning layout) | 0.68 | **0.29** | 0.71 | **0.30** |
-| 25 random (B) | 0.66 | **0.31** | 0.68 | **0.32** |
-| 25 random (C) | 0.56 | **0.31** | 0.58 | **0.32** |
-| 50 random | 0.61 | **0.28** | 0.63 | **0.29** |
+| 5 island harbours | 1.61 | **0.48** | 1.66 | **0.49** |
+| 10 random | 0.56 | **0.38** | 0.58 | **0.39** |
+| 25 random (A, tuning layout) | 0.68 | **0.26** | 0.71 | **0.27** |
+| 25 random (B) | 0.66 | **0.28** | 0.68 | **0.29** |
+| 25 random (C) | 0.56 | **0.29** | 0.58 | **0.30** |
+| 50 random | 0.61 | **0.25** | 0.63 | **0.26** |
 
-Training the PINN again on layout A from two other random starting points gives 0.298 and
-0.289 m/s (first run 0.293): a spread of under 0.01 m/s, so the gap is not luck of the draw.
+Training the PINN again on layout A from two other random starting points gives 0.266 and
+0.263 m/s (first run 0.257): a spread of under 0.01 m/s, so the gap is not luck of the draw.
 
 Sea level away from the gauges: PINN and classical are both at about 0.22 m (Oct-Dec 2025),
 which is the floor set by weather (storm surge) that no tidal method can predict. The
@@ -110,8 +135,10 @@ data-only network, with no physics, fits the gauges but is 1.6-1.9 m wrong in be
 ![current maps](outputs/figures/random-25-s0_current_maps.png)
 
 **What it still gets wrong.** Peak speeds in the channels are too low. With 25+ gauges the
-PINN reaches about 80-85% of the true spring-tide peak (99th-percentile speed) in the Little
-Russel and the Alderney Race, about 70% in the Big Russel and 60-70% in the Swinge. With only
+PINN reaches about 75-85% of the true spring-tide peak (99th-percentile speed) in the Little
+Russel and the Alderney Race, about 70% in the Big Russel and 60-70% in the Swinge; the
+largest errors are around Alderney and where the eastern edge of the map cuts through the
+Alderney Race ([error maps](outputs/figures/random-25-s0_error_maps.png)). With only
 the five harbour gauges, the classical method has to extrapolate to the edges of the map and
 overshoots wildly (worse than predicting no current); the PINN stays sensible, but mainly by
 predicting gentle currents where it has no information (30-60% of the true peaks). Full tables:
@@ -132,16 +159,121 @@ Facility, raw data, 2025):
 
 ![real gauges](outputs/figures/real_gauges.png)
 
+Currents cannot be checked against 2025 measurements: none are public for these waters (no
+HF radar, and the tidal-energy current meters in the Alderney Race are private). Published
+measured peaks do bracket the model's (the model figure is the 99th-percentile speed at one
+1.5 km cell, so this is only a sanity check):
+
+| Place | Measured | Model (AMM15) |
+|---|---|---|
+| Big Russel | up to 2.6 m/s, mid-channel (seabed current meter, Hicks 2012, for the States of Guernsey) | 2.37 m/s |
+| The Swinge | 3.5 m/s at spring tides (Admiralty tidal stream data) | 3.30 m/s |
+| Alderney Race | 3.0 m/s (south-east) to 5 m/s (north), depth-averaged (seabed current meters, Furgerot et al. 2020) | 3.47 m/s |
+
 ### A finding about the data
 
 The AMM15 fields are interpolated from the model's native rotated grid onto a regular
 latitude-longitude grid. Checking the truth itself against the equations (M2 tide, on this
-grid): the **momentum** balance holds to about 6% in open water, but **mass conservation** is
-violated by about 50% of the tidal rise-and-fall in open water and about 240% next to coasts.
-A strongly weighted mass equation therefore pulls the PINN *away* from the truth, so it is
-weighted very lightly. That is a likely reason the channel peaks are still too low: the
-speed-up of water squeezed through a narrow channel is exactly what the mass equation would
-teach.
+grid, open water): the **momentum** balance holds to about 6%, and the **mass** balance to
+about 8% of the size of its flow terms. But in the mass equation the water flowing in and the
+water flowing out nearly cancel: each is about 8 times larger than the rise-and-fall they
+produce, so that 8% becomes an error of about 60% in the predicted rise-and-fall (even more
+next to coasts). A strongly weighted mass equation therefore pulls the PINN *away* from the
+truth, so it is weighted very lightly. That is a likely reason the channel peaks are still
+too low: the speed-up of water squeezed through a narrow channel is exactly what the mass
+equation would teach. (An earlier version of this README called this a 50% violation of mass
+conservation; measured against the size of the flow terms, that overstated it.)
+
+## Real tide gauges as inputs
+
+The results above use model sea level at "virtual gauges". In the wider box, three **real**
+tide gauges (St Helier, Dielette, Cherbourg; IOC raw data with gaps: Jersey's free record
+has nothing from April to October 2025) were used as the *only* inputs, by
+[`11_real_gauges_experiment.py`](11_real_gauges_experiment.py) (currents still scored against
+the model; test period Oct-Dec 2025; no current at all scores 0.83 m/s here):
+
+| Inputs | Classical: currents | **PINN: currents** | Classical: sea level | **PINN: sea level** |
+|---|---|---|---|---|
+| 3 gauges, fed model sea level (control) | 11.5 m/s | **0.59 m/s** | 3.60 m | **0.44 m** |
+| 3 gauges, fed their **real** records | 11.5 m/s | **0.60 m/s** | 3.52 m | **0.54 m** |
+| real records + a gauge at St Peter Port | 1.73 m/s | **0.55 m/s** | 0.47 m | **0.36 m** |
+
+* **Real data works almost as well as model data** (0.60 vs 0.59 m/s), so the method is not
+  relying on the model's own perfectly smooth sea level.
+* With three gauges about 100 km apart, the classical surface is too crude for its slopes to
+  mean anything (far worse than predicting no current); the PINN stays sensible.
+* A public tide gauge at St Peter Port would help (0.59 -> 0.55 m/s).
+
+**Predicting a real gauge it never saw.** Trained on two real gauges, predicting the third
+one's real record (RMS error, Oct-Dec 2025): Dielette **0.31 m** (classical 1.40 m), St Helier
+**0.85 m** (classical 5.27 m), Cherbourg 1.38 m (classical 1.39 m; it sits at the edge of the
+box, so both are extrapolating).
+
+![real gauges as inputs](outputs/figures/real_gauges_experiment.png)
+
+## Does it know where it is wrong? (model risk)
+
+A model that is used for decisions needs an error estimate that does not depend on knowing
+the answer. [`10_ensemble_uncertainty.py`](10_ensemble_uncertainty.py) trains five networks on
+the harbour layout, each **without one of the five harbours**, then asks two questions:
+
+| Check | Result | Ideal |
+|---|---|---|
+| Sea-level error estimated **without the answers** (each network predicts the harbour it never saw) | 0.33 m | the true error: 0.31 m |
+| Where the networks disagree vs where they are wrong (rank correlation across the map) | 0.70 | 1 |
+| Size of the disagreement vs the real current error | 0.43 | 1 |
+| Real errors within one "spread" / within 1.96 | 22% / 44% | 68% / 95% |
+
+* **Good:** the leave-one-gauge-out estimate of the sea-level error (0.33 m) is close to the
+  truth (0.31 m), and the disagreement map points at the right places (correlation 0.70).
+* **Bad:** taken at face value the disagreement is **over-confident**: the real current errors
+  are about 2.3 times bigger. Any use of it as an error bar would need that calibration
+  factor, checked on new data first.
+
+![uncertainty](outputs/figures/uncertainty_harbours.png)
+
+**Where should the next tide gauge go? An honest negative result.** Adding three coastal
+gauges to the five harbours helps (current error 0.48 -> about 0.42 m/s). But the three sites
+picked where the networks disagreed most about *sea level* (near Herm, Guernsey's west coast,
+north-west Jersey) did slightly **worse** than two sets of three random coastal sites under
+the same rules (0.436 vs 0.416 and 0.418 m/s). Sea-level disagreement is the wrong guide for
+improving *currents*; a better rule would target the current spread directly.
+
+## How this was built
+
+**Derick** chose the question (can Guernsey's tides be mapped from a few gauges?), set the
+goals and the standard to meet (beat a fair classical method, and say so honestly if not),
+got the data, ran the long jobs on his laptop, and decided what is published and how it is
+described. **Claude Code**, an AI coding agent, wrote essentially all of the code, tests,
+figures and documents, ran the research (literature and data sources, partly with parallel
+research agents), designed the experiments and ran them, in conversation with Derick over a
+few days in December 2026. A first attempt with another AI model (DeepSeek) was replaced;
+its physics bug is described below.
+
+When an AI writes the code, the question is how anyone can trust the result. This project's
+answer:
+
+* **Rules before results.** The tuning protocol and every "which setting wins" decision are
+  written in code *before* the runs ([`tools/night_run.py`](tools/night_run.py)): one tuning
+  layout, a fixed noise threshold, frozen settings for everything else. Nobody, human or AI,
+  picks winners by eye.
+* **Everything is published, failures included.** All tuning runs ([`outputs/tuning.md`](outputs/tuning.md)),
+  including the ones that made things worse.
+* **Independent checks.** Unit tests compare the physics code with a separate
+  finite-difference calculation and run on every change (GitHub Actions). The "truth" is
+  itself checked against real tide gauges and published current measurements.
+* **The AI's mistakes are on the record.** The DeepSeek version left the sea-bed slope out of
+  the equations; Claude Code's first real-gauge comparison labelled hourly averages at the
+  start of the hour instead of the middle (a 30-minute timing error, found because the model
+  and the gauges disagreed on timing by more than they should). Both were caught by checks, fixed, and are written down here.
+* **An audit trail.** Every commit is co-authored by Claude in the git history; overnight runs
+  log each decision with its reason ([`outputs/night/night.log`](outputs/night/night.log),
+  report: [`outputs/night/REPORT.md`](outputs/night/REPORT.md)); the trained models record
+  the exact settings they were trained with.
+* **Claims get corrected in public.** Checking the data again showed that the "mass balance
+  violated by 50%" in the first version overstated the problem; the [corrected
+  explanation](#a-finding-about-the-data) says so.
+* **Limits stated plainly** (below), including where the PINN still fails.
 
 ## Run it
 
@@ -152,7 +284,7 @@ pip install -r requirements.txt
 # data (free Copernicus Marine account): see "Data" below
 python 01_prepare_data.py          # check + compact the data, overview figure
 python 02_run_baselines.py         # classical methods + gauge-layout map (seconds)
-python 03_train_pinn.py --layout random:25:0              # ~25 min on an 8-core laptop CPU
+python 03_train_pinn.py --layout random:25:0              # ~45-60 min on an 8-core laptop CPU
 python 03_train_pinn.py --layout random:25:0 --no-physics # ablation
 python 04_evaluate.py              # outputs/results.md
 python 05_make_figures.py --layout random:25:0
@@ -160,10 +292,17 @@ python 06_test_next_year.py        # score on 2026 -> outputs/results_2026.md
 python 07_summary_figure.py        # outputs/figures/summary.png
 python 08_check_real_gauges.py --download   # model vs real tide gauges
 python 09_make_demo.py             # data for docs/index.html
+python 10_ensemble_uncertainty.py --members "outputs/night/ensemble/*/model.pt"   # model risk
+python 11_real_gauges_experiment.py --download   # real tide gauges as inputs (wider area)
 python -m pytest tests             # unit tests
 ```
 
-Or everything (all six layouts plus two extra network seeds, about 3.5 hours on a laptop):
+**Overnight experiments** (tuning, real gauges, uncertainty, gauge placement, rerun, report),
+one command, resumable, stops in time for a deadline: `./run_night.sh 14:30` (test it first
+with `python tools/night_run.py --quick`; plan and time estimates: `--dry-run`). The whole
+round 2 took about 20 hours of laptop time over two nights; keep the charger plugged in.
+
+Or the published six-layout experiment only (plus two extra network seeds, about 8 hours):
 `./run_all.sh` (see the comment at its top for running it in the background without the
 laptop going to sleep). `python tools/tune.py` reruns a tuning experiment.
 
@@ -181,6 +320,15 @@ for Y in 2025 2026; do
 done
 copernicusmarine subset -i cmems_mod_nws_phy_anfc_1.5km_static -v deptho -v mask \
   -x -3.0 -X -2.0 -y 49.2 -Y 49.9 -f amm15_statics.nc
+# the wider box with the three real gauges (for 11_real_gauges_experiment.py)
+mkdir -p wide && cd wide
+copernicusmarine subset -i cmems_mod_nws_phy-ssh_anfc_1.5km-2D_PT1H-i -v zos \
+  -x -3.0 -X -1.5 -y 49.1 -Y 49.9 -t 2025-01-01 -T 2025-12-31T23:00:00 -f amm15_sea_level_2025.nc
+copernicusmarine subset -i cmems_mod_nws_phy-cur_anfc_1.5km-3D_PT1H-i -v ubar -v vbar \
+  -x -3.0 -X -1.5 -y 49.1 -Y 49.9 -t 2025-01-01 -T 2025-12-31T23:00:00 -f amm15_currents_2025.nc
+copernicusmarine subset -i cmems_mod_nws_phy_anfc_1.5km_static -v deptho -v mask \
+  -x -3.0 -X -1.5 -y 49.1 -Y 49.9 -f amm15_statics.nc
+cd ../.. && python 01_prepare_data.py --data-dir data/wide --fig-dir outputs/wide && cd data
 # model sea level at the two real gauges (for 08_check_real_gauges.py)
 mkdir -p real_gauges && cd real_gauges
 copernicusmarine subset -i cmems_mod_nws_phy-ssh_anfc_1.5km-2D_PT1H-i -v zos -x -2.25 -X -2.0 \
@@ -198,6 +346,8 @@ copernicusmarine subset -i cmems_mod_nws_phy-ssh_anfc_1.5km-2D_PT1H-i -v zos -x 
 * Weather-driven sea level and currents are not tidal, so no tidal method can predict them.
 * No correction for the 18.6-year lunar nodal cycle, so every method, including the oracle,
   is slightly worse in 2026.
+* The uncertainty estimate is over-confident by a factor of about 2.3 (above), and the
+  gauge-placement rule did not beat random sites.
 * PINNs are hard to train (Krishnapriyan et al. 2021) and easy to oversell against weak
   baselines (McGreivy & Hakim 2024): hence a physics-based classical baseline that gets its
   best variant chosen on the test set, a frozen tuning protocol, and a whole held-out year.
@@ -206,9 +356,11 @@ copernicusmarine subset -i cmems_mod_nws_phy-ssh_anfc_1.5km-2D_PT1H-i -v zos -x 
 
 ```
 tidepinn/        library: data, geometry, harmonics, baselines, model, physics, train, metrics
-01..09_*.py      the pipeline, in order
+01..11_*.py      the pipeline, in order (10: uncertainty and gauge placement, 11: real gauges)
 run_all.sh       the full experiment
 tools/tune.py    the tuning experiments (log: outputs/tuning_log.jsonl, table: outputs/tuning.md)
+tools/night_run.py  the overnight experiment runner (pre-registered rules, resumable); run_night.sh starts it
+tidepinn/realgauges.py  real tide gauges: download, hourly averaging, clean-up, use as inputs
 tests/           unit tests (harmonics, interpolation, physics vs finite differences, data loading),
                  run on every push by GitHub Actions
 docs/            interactive demo (index.html) and the plain-English explanation
@@ -218,11 +370,16 @@ outputs/         metrics (JSON), results tables and figures
 ## References
 
 * Raissi, Perdikaris & Karniadakis (2019), Physics-informed neural networks, J. Comput. Phys.
-* Wang, Teng & Perdikaris (2021), Gradient pathologies in PINNs, SIAM J. Sci. Comput.
+* Wang, Teng & Perdikaris (2021), Understanding and mitigating gradient flow pathologies in PINNs, SIAM J. Sci. Comput.
 * Krishnapriyan et al. (2021), Characterizing possible failure modes in PINNs, NeurIPS.
 * McGreivy & Hakim (2024), Weak baselines and reporting biases in ML for fluid PDEs, Nature Machine Intelligence.
 * Tancik et al. (2020), Fourier features let networks learn high-frequency functions, NeurIPS.
 * Tonani et al. (2019), The impact of a new high-resolution ocean model on the Met Office North-West European Shelf forecasting system, Ocean Science.
+* Wu et al. (2023), A comprehensive study of non-adaptive and residual-based adaptive sampling for PINNs, CMAME (arXiv:2207.10289).
+* Wang et al. (2023), An expert's guide to training physics-informed neural networks (arXiv:2308.08468).
+* Wang, Wang & Perdikaris (2021), On the eigenvector bias of Fourier feature networks (multi-scale features), CMAME (arXiv:2012.10047).
+* Furgerot et al. (2020), One year of measurements in Alderney Race, Phil. Trans. R. Soc. A 378:20190625.
+* Hicks (2012), Tidal stream measurements in the Big Russel, University of Plymouth, for the States of Guernsey (hdl:10026.2/1816).
 
 ## Data and licence
 

@@ -1,0 +1,15 @@
+[PINN] region=channel layout=harbours~3 gauges=4 gauge_data=model train hours=6552 steps=6000 colloc=2048
+  step      0 total=1.048e+00 gauge_rmse= 203.7 cm  [     0 s]
+  step    500 total=1.834e-02 gauge_rmse=  17.0 cm mass=1.195e+02 mom=1.535e-01  [   166 s]
+  step   1000 total=9.919e-03 gauge_rmse=  16.5 cm mass=6.150e+01 mom=2.406e-02  [   582 s]
+  step   1500 total=8.562e-03 gauge_rmse=  16.2 cm mass=5.074e+01 mom=1.465e-02  [   998 s]
+  step   2000 total=7.687e-03 gauge_rmse=  16.1 cm mass=3.989e+01 mom=7.413e-03  [  1413 s]
+  step   2500 total=9.247e-03 gauge_rmse=  16.1 cm mass=3.470e+01 mom=2.385e-02  [  1829 s]
+  step   3000 total=7.698e-03 gauge_rmse=  16.0 cm mass=2.927e+01 mom=9.001e-03  [  2243 s]
+  step   3500 total=7.566e-03 gauge_rmse=  16.1 cm mass=2.958e+01 mom=7.202e-03  [  2711 s]
+  step   4000 total=7.136e-03 gauge_rmse=  16.1 cm mass=2.315e+01 mom=3.770e-03  [  3164 s]
+  step   4500 total=7.136e-03 gauge_rmse=  16.0 cm mass=2.887e+01 mom=3.863e-03  [  3580 s]
+  step   5000 total=6.853e-03 gauge_rmse=  16.0 cm mass=2.124e+01 mom=1.963e-03  [  3995 s]
+  step   5500 total=6.803e-03 gauge_rmse=  16.0 cm mass=2.022e+01 mom=1.580e-03  [  4411 s]
+  step   5999 total=6.829e-03 gauge_rmse=  16.0 cm mass=2.022e+01 mom=1.874e-03  [  4821 s]
+saved outputs/night/ensemble/harbours_without_3/model.pt

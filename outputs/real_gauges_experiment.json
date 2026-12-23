@@ -1,0 +1,226 @@
+{
+  "table": [
+    {
+      "name": "real_gauges_model_data",
+      "label": "3 real gauges, fed MODEL sea level (control)",
+      "classical": {
+        "h_rmse_ungauged_m": 3.5965765361191773,
+        "h_rmse_at_gauges_m": 0.23524223337740727,
+        "u_rmse_ms": 8.277415602435658,
+        "v_rmse_ms": 7.950263698183619,
+        "vector_rmse_ms": 11.477033672778935,
+        "speed_rmse_ms": 10.860038278769771,
+        "relative_vector_error": 13.842797281256594,
+        "sites": {
+          "Little Russel": {
+            "peak_speed_true_ms": 1.8393659455607225,
+            "peak_speed_pred_ms": 8.020908087696208,
+            "mean_cubed_speed_error_pct": 8002.598967513804
+          },
+          "Big Russel": {
+            "peak_speed_true_ms": 2.3669545035835164,
+            "peak_speed_pred_ms": 17.617653580777546,
+            "mean_cubed_speed_error_pct": 48041.9486373784
+          },
+          "Alderney Race": {
+            "peak_speed_true_ms": 3.4672449317589833,
+            "peak_speed_pred_ms": 16.097327715671067,
+            "mean_cubed_speed_error_pct": 10756.527876203983
+          },
+          "The Swinge": {
+            "peak_speed_true_ms": 3.3015776763422164,
+            "peak_speed_pred_ms": 15.591210844915814,
+            "mean_cubed_speed_error_pct": 11496.008552858917
+          }
+        }
+      },
+      "pinn": {
+        "h_rmse_ungauged_m": 0.436350078113846,
+        "h_rmse_at_gauges_m": 0.2351994066022454,
+        "u_rmse_ms": 0.39693069068485837,
+        "v_rmse_ms": 0.43194435634535744,
+        "vector_rmse_ms": 0.5866258604819292,
+        "speed_rmse_ms": 0.49022726918650905,
+        "relative_vector_error": 0.7075471849363174,
+        "sites": {
+          "Little Russel": {
+            "peak_speed_true_ms": 1.8393659455607225,
+            "peak_speed_pred_ms": 0.5202977238256515,
+            "mean_cubed_speed_error_pct": -96.8414397422349
+          },
+          "Big Russel": {
+            "peak_speed_true_ms": 2.3669545035835164,
+            "peak_speed_pred_ms": 0.6625881635063797,
+            "mean_cubed_speed_error_pct": -97.76275202948041
+          },
+          "Alderney Race": {
+            "peak_speed_true_ms": 3.4672449317589833,
+            "peak_speed_pred_ms": 1.3373545381930594,
+            "mean_cubed_speed_error_pct": -93.67088001486958
+          },
+          "The Swinge": {
+            "peak_speed_true_ms": 3.3015776763422164,
+            "peak_speed_pred_ms": 0.8924295149533394,
+            "mean_cubed_speed_error_pct": -98.11346711114466
+          }
+        }
+      },
+      "classical_method": "classical (tps + linear inversion)"
+    },
+    {
+      "name": "real_gauges_real_data",
+      "label": "3 real gauges, fed REAL sea level",
+      "classical": {
+        "h_rmse_ungauged_m": 3.5208233643645435,
+        "h_rmse_at_gauges_m": 0.3410312837206402,
+        "u_rmse_ms": 8.241467173013692,
+        "v_rmse_ms": 7.95566022599943,
+        "vector_rmse_ms": 11.454881526904224,
+        "speed_rmse_ms": 10.8586506878031,
+        "relative_vector_error": 13.816078908423398,
+        "sites": {
+          "Little Russel": {
+            "peak_speed_true_ms": 1.8393659455607225,
+            "peak_speed_pred_ms": 7.979020970969717,
+            "mean_cubed_speed_error_pct": 7631.281921059528
+          },
+          "Big Russel": {
+            "peak_speed_true_ms": 2.3669545035835164,
+            "peak_speed_pred_ms": 17.519710143281355,
+            "mean_cubed_speed_error_pct": 47422.904119885185
+          },
+          "Alderney Race": {
+            "peak_speed_true_ms": 3.4672449317589833,
+            "peak_speed_pred_ms": 15.846054141289672,
+            "mean_cubed_speed_error_pct": 10585.79192849768
+          },
+          "The Swinge": {
+            "peak_speed_true_ms": 3.3015776763422164,
+            "peak_speed_pred_ms": 15.310185211070584,
+            "mean_cubed_speed_error_pct": 11300.82586905386
+          }
+        }
+      },
+      "pinn": {
+        "h_rmse_ungauged_m": 0.5377258659988781,
+        "h_rmse_at_gauges_m": 0.3407454130952423,
+        "u_rmse_ms": 0.4002175945654988,
+        "v_rmse_ms": 0.44007121039881186,
+        "vector_rmse_ms": 0.5948418220179793,
+        "speed_rmse_ms": 0.4959824468098641,
+        "relative_vector_error": 0.7174567045261998,
+        "sites": {
+          "Little Russel": {
+            "peak_speed_true_ms": 1.8393659455607225,
+            "peak_speed_pred_ms": 0.5155427794547963,
+            "mean_cubed_speed_error_pct": -97.10966312310218
+          },
+          "Big Russel": {
+            "peak_speed_true_ms": 2.3669545035835164,
+            "peak_speed_pred_ms": 0.6710497944794906,
+            "mean_cubed_speed_error_pct": -97.98612363909484
+          },
+          "Alderney Race": {
+            "peak_speed_true_ms": 3.4672449317589833,
+            "peak_speed_pred_ms": 1.3466837230822681,
+            "mean_cubed_speed_error_pct": -93.81160137667544
+          },
+          "The Swinge": {
+            "peak_speed_true_ms": 3.3015776763422164,
+            "peak_speed_pred_ms": 0.8789564261344336,
+            "mean_cubed_speed_error_pct": -98.4611980892738
+          }
+        }
+      },
+      "classical_method": "classical (tps + linear inversion)"
+    },
+    {
+      "name": "real_gauges_plus_st_peter_port",
+      "label": "3 real gauges (real) + virtual St Peter Port",
+      "classical": {
+        "h_rmse_ungauged_m": 0.4655994718485008,
+        "h_rmse_at_gauges_m": 0.4363711157788411,
+        "u_rmse_ms": 1.3884946996508842,
+        "v_rmse_ms": 1.0391790968452188,
+        "vector_rmse_ms": 1.73430410432503,
+        "speed_rmse_ms": 1.367328791273868,
+        "relative_vector_error": 2.091796610927753,
+        "sites": {
+          "Little Russel": {
+            "peak_speed_true_ms": 1.8393659455607225,
+            "peak_speed_pred_ms": 1.9948797253836799,
+            "mean_cubed_speed_error_pct": 16.825123124860955
+          },
+          "Big Russel": {
+            "peak_speed_true_ms": 2.3669545035835164,
+            "peak_speed_pred_ms": 3.5409515558919997,
+            "mean_cubed_speed_error_pct": 199.83582103080522
+          },
+          "Alderney Race": {
+            "peak_speed_true_ms": 3.4672449317589833,
+            "peak_speed_pred_ms": 3.3053182099886134,
+            "mean_cubed_speed_error_pct": -27.081349143852197
+          },
+          "The Swinge": {
+            "peak_speed_true_ms": 3.3015776763422164,
+            "peak_speed_pred_ms": 3.22020080400185,
+            "mean_cubed_speed_error_pct": -19.701357098032737
+          }
+        }
+      },
+      "pinn": {
+        "h_rmse_ungauged_m": 0.35982603922790446,
+        "h_rmse_at_gauges_m": 0.3102588709129861,
+        "u_rmse_ms": 0.3499868333428965,
+        "v_rmse_ms": 0.42407845979929115,
+        "vector_rmse_ms": 0.5498484551029742,
+        "speed_rmse_ms": 0.4230690582822722,
+        "relative_vector_error": 0.6631888444707883,
+        "sites": {
+          "Little Russel": {
+            "peak_speed_true_ms": 1.8393659455607225,
+            "peak_speed_pred_ms": 1.4257716089114727,
+            "mean_cubed_speed_error_pct": -49.794559445752775
+          },
+          "Big Russel": {
+            "peak_speed_true_ms": 2.3669545035835164,
+            "peak_speed_pred_ms": 0.9456313747703817,
+            "mean_cubed_speed_error_pct": -92.88414792463539
+          },
+          "Alderney Race": {
+            "peak_speed_true_ms": 3.4672449317589833,
+            "peak_speed_pred_ms": 1.3648745499357515,
+            "mean_cubed_speed_error_pct": -92.5914011040417
+          },
+          "The Swinge": {
+            "peak_speed_true_ms": 3.3015776763422164,
+            "peak_speed_pred_ms": 0.9711861098060436,
+            "mean_cubed_speed_error_pct": -97.20418753503401
+          }
+        }
+      },
+      "classical_method": "classical (quadratic + linear inversion)"
+    }
+  ],
+  "leave_one_out": [
+    {
+      "gauge": "St Helier, Jersey",
+      "hours": 1480,
+      "pinn_m": 0.8509788735031291,
+      "classical_m": 5.273146076734452
+    },
+    {
+      "gauge": "Dielette, France",
+      "hours": 2193,
+      "pinn_m": 0.3136473958528214,
+      "classical_m": 1.3947792638089314
+    },
+    {
+      "gauge": "Cherbourg, France",
+      "hours": 2061,
+      "pinn_m": 1.3810126186071154,
+      "classical_m": 1.38693179944186
+    }
+  ],
+  "no_current_ms": 0.8290978650911152
+}

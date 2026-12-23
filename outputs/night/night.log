@@ -1,0 +1,108 @@
+[2026-12-16 21:50] night run started; deadline 2026-12-17 15:30:00; 2 runs at a time
+[2026-12-16 21:50] STAGE 1/5 tune: one change at a time on layout A, scored on Oct-Dec 2025
+[2026-12-16 21:50]   current settings: current error 0.293 m/s, peak score 0.776
+[2026-12-16 21:50]   start tune/rad (4 threads, ~46 min)
+[2026-12-16 21:50]   start tune/lbfgs (4 threads, ~75 min)
+[2026-12-16 22:30]   done  rad in 40 min: current error 0.283 m/s
+[2026-12-16 22:30]   start tune/balance (4 threads, ~40 min)
+[2026-12-16 22:58]   done  lbfgs in 68 min: current error 0.293 m/s
+[2026-12-16 22:58]   start tune/multiscale (4 threads, ~76 min)
+[2026-12-16 23:11]   done  balance in 40 min: current error 0.302 m/s
+[2026-12-16 23:43]   done  multiscale in 45 min: current error 0.257 m/s
+[2026-12-16 23:43]   helped: rad, multiscale
+[2026-12-16 23:43]   start tune/combo (8 threads, ~57 min)
+[2026-12-17 00:26]   done  combo in 43 min: current error 0.258 m/s
+[2026-12-17 00:26]   DECISION: multiscale {'fourier_sigma2': 5.0}
+[2026-12-17 00:26] STAGE 2/5 real gauges (wider area): real vs model inputs, + St Peter Port, leave-one-out
+[2026-12-17 00:26]   start real/real_gauges_model_data (4 threads, ~76 min)
+[2026-12-17 00:26]   start real/real_gauges_real_data (4 threads, ~76 min)
+[2026-12-17 01:44]   done  real_gauges_model_data in 78 min: current error 0.587 m/s
+[2026-12-17 01:44]   start real/real_gauges_plus_st_peter_port (4 threads, ~76 min)
+[2026-12-17 01:44]   done  real_gauges_real_data in 78 min: current error 0.595 m/s
+[2026-12-17 01:44]   start real/leave_out_real_0 (4 threads, ~79 min)
+[2026-12-17 03:03]   done  real_gauges_plus_st_peter_port in 79 min: current error 0.550 m/s
+[2026-12-17 03:03]   start real/leave_out_real_1 (4 threads, ~79 min)
+[2026-12-17 03:04]   done  leave_out_real_0 in 79 min: current error 0.691 m/s
+[2026-12-17 03:04]   start real/leave_out_real_2 (4 threads, ~80 min)
+[2026-12-17 04:21]   done  leave_out_real_1 in 78 min: current error 0.593 m/s
+[2026-12-17 04:22]   done  leave_out_real_2 in 78 min: current error 0.791 m/s
+[2026-12-17 04:22] STAGE 3/5 uncertainty: leave-one-harbour-out ensemble (5 networks) + all-harbours reference
+[2026-12-17 04:22]   start ensemble/harbours_without_0 (4 threads, ~80 min)
+[2026-12-17 04:22]   start ensemble/harbours_without_1 (4 threads, ~80 min)
+[2026-12-17 05:41]   done  harbours_without_0 in 79 min: current error 0.478 m/s
+[2026-12-17 05:41]   done  harbours_without_1 in 79 min: current error 0.723 m/s
+[2026-12-17 05:41]   start ensemble/harbours_without_2 (4 threads, ~80 min)
+[2026-12-17 05:41]   start ensemble/harbours_without_3 (4 threads, ~80 min)
+[2026-12-17 07:01]   done  harbours_without_2 in 80 min: current error 0.466 m/s
+[2026-12-17 07:01]   start ensemble/harbours_without_4 (4 threads, ~80 min)
+[2026-12-17 07:01]   done  harbours_without_3 in 80 min: current error 0.475 m/s
+[2026-12-17 07:01]   start reference/harbours_all (4 threads, ~80 min)
+[2026-12-17 08:20]   done  harbours_without_4 in 78 min: current error 0.448 m/s
+[2026-12-17 08:20]   done  harbours_all in 79 min: current error 0.480 m/s
+[2026-12-17 08:20] STAGE 4/5 gauge placement: new coastal gauges chosen by the ensemble vs the same number at random
+[2026-12-17 08:20]   start placement/harbours_plus_chosen (4 threads, ~80 min)
+[2026-12-17 08:20]   start placement/harbours_plus_random_a (4 threads, ~80 min)
+[2026-12-17 09:39]   done  harbours_plus_chosen in 79 min: current error 0.436 m/s
+[2026-12-17 09:39]   done  harbours_plus_random_a in 78 min: current error 0.416 m/s
+[2026-12-17 09:39]   start placement/harbours_plus_random_b (8 threads, ~41 min)
+[2026-12-17 10:20]   done  harbours_plus_random_b in 41 min: current error 0.418 m/s
+[2026-12-17 10:20] STAGE 5/5 rerun the six published layouts (+2 seeds) with the chosen settings
+[2026-12-17 10:20]   skipping all 8 runs of this stage: about 322 min needed, not enough time
+[2026-12-17 10:20]   not all reruns finished: published results left unchanged
+[2026-12-17 10:20] REPORT: tables, figures, demo
+[2026-12-17 10:20]   10_ensemble_uncertainty.py --members outputs/night/ensemble/*/model.pt --base-layout harbours --tag harbours --full-result outputs/night/reference/harbours_all/result.json: ok
+[2026-12-17 10:21]   11_real_gauges_experiment.py --runs outputs/night/real --tag real_gauges_experiment: ok
+[2026-12-17 10:21]   wrote outputs/night/REPORT.md
+[2026-12-17 10:21] night run finished
+[2026-12-19 22:47] night run started; deadline 2026-12-20 11:30:00; 2 runs at a time
+[2026-12-19 22:47] STAGE 1/5 tune: one change at a time on layout A, scored on Oct-Dec 2025
+[2026-12-19 22:47]   current settings: current error 0.293 m/s, peak score 0.776
+[2026-12-19 22:47]   helped: rad, multiscale
+[2026-12-19 22:47]   DECISION: multiscale {'fourier_sigma2': 5.0}
+[2026-12-19 22:47] STAGE 2/5 real gauges (wider area): real vs model inputs, + St Peter Port, leave-one-out
+[2026-12-19 22:47] STAGE 3/5 uncertainty: leave-one-harbour-out ensemble (5 networks) + all-harbours reference
+[2026-12-19 22:48] STAGE 4/5 gauge placement: new coastal gauges chosen by the ensemble vs the same number at random
+[2026-12-19 22:48] STAGE 5/5 rerun the six published layouts (+2 seeds) with the chosen settings
+[2026-12-19 22:48]   start final/harbours (4 threads, ~82 min)
+[2026-12-19 22:48]   start final/random-10-s0 (4 threads, ~82 min)
+[2026-12-22 22:06] night run started; deadline 2026-12-23 09:30:00; 2 runs at a time
+[2026-12-22 22:06] STAGE 1/5 tune: one change at a time on layout A, scored on Oct-Dec 2025
+[2026-12-22 22:06]   current settings: current error 0.293 m/s, peak score 0.776
+[2026-12-22 22:06]   helped: rad, multiscale
+[2026-12-22 22:06]   DECISION: multiscale {'fourier_sigma2': 5.0}
+[2026-12-22 22:06] STAGE 2/5 real gauges (wider area): real vs model inputs, + St Peter Port, leave-one-out
+[2026-12-22 22:06] STAGE 3/5 uncertainty: leave-one-harbour-out ensemble (5 networks) + all-harbours reference
+[2026-12-22 22:06] STAGE 4/5 gauge placement: new coastal gauges chosen by the ensemble vs the same number at random
+[2026-12-22 22:06] STAGE 5/5 rerun the six published layouts (+2 seeds) with the chosen settings
+[2026-12-22 22:06]   start final/harbours (4 threads, ~82 min)
+[2026-12-22 22:06]   start final/random-10-s0 (4 threads, ~82 min)
+[2026-12-23 00:09]   done  harbours in 123 min: current error 0.480 m/s
+[2026-12-23 00:09]   start final/random-25-s0 (4 threads, ~125 min)
+[2026-12-23 00:09]   done  random-10-s0 in 123 min: current error 0.376 m/s
+[2026-12-23 00:09]   start final/random-25-s1 (4 threads, ~125 min)
+[2026-12-23 02:13]   done  random-25-s0 in 124 min: current error 0.257 m/s
+[2026-12-23 02:13]   start final/random-25-s2 (4 threads, ~125 min)
+[2026-12-23 02:14]   done  random-25-s1 in 124 min: current error 0.281 m/s
+[2026-12-23 02:14]   start final/random-50-s0 (4 threads, ~126 min)
+[2026-12-23 04:17]   done  random-25-s2 in 124 min: current error 0.285 m/s
+[2026-12-23 04:17]   start final/random-25-s0_seed1 (4 threads, ~126 min)
+[2026-12-23 04:18]   done  random-50-s0 in 124 min: current error 0.252 m/s
+[2026-12-23 04:18]   start final/random-25-s0_seed2 (4 threads, ~126 min)
+[2026-12-23 06:21]   done  random-25-s0_seed1 in 124 min: current error 0.266 m/s
+[2026-12-23 06:22]   done  random-25-s0_seed2 in 123 min: current error 0.263 m/s
+[2026-12-23 06:22]   installed the new models into outputs/<layout>/
+[2026-12-23 06:22] REPORT: tables, figures, demo
+[2026-12-23 06:22]   04_evaluate.py: ok
+[2026-12-23 06:23]   06_test_next_year.py: ok
+[2026-12-23 06:23]   05_make_figures.py --layout harbours: ok
+[2026-12-23 06:23]   05_make_figures.py --layout random:10:0: ok
+[2026-12-23 06:23]   05_make_figures.py --layout random:25:0: ok
+[2026-12-23 06:24]   05_make_figures.py --layout random:25:1: ok
+[2026-12-23 06:24]   05_make_figures.py --layout random:25:2: ok
+[2026-12-23 06:24]   05_make_figures.py --layout random:50:0: ok
+[2026-12-23 06:24]   07_summary_figure.py: ok
+[2026-12-23 06:24]   09_make_demo.py: ok
+[2026-12-23 06:24]   10_ensemble_uncertainty.py --members outputs/night/ensemble/*/model.pt --base-layout harbours --tag harbours --full-result outputs/night/reference/harbours_all/result.json: ok
+[2026-12-23 06:25]   11_real_gauges_experiment.py --runs outputs/night/real --tag real_gauges_experiment: ok
+[2026-12-23 06:25]   wrote outputs/night/REPORT.md
+[2026-12-23 06:25] night run finished

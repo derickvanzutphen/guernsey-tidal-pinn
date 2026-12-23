@@ -1,0 +1,57 @@
+{
+  "job": {
+    "stage": "ensemble",
+    "name": "harbours_without_3",
+    "dir": "outputs/night/ensemble/harbours_without_3",
+    "config": {
+      "fourier_sigma2": 5.0,
+      "layout": "harbours~3",
+      "region": "channel",
+      "gauge_data": "model",
+      "seed": 103,
+      "log_every": 500,
+      "threads": 4
+    },
+    "heldout_from": "harbours"
+  },
+  "minutes": 80.36445820728937,
+  "metrics": {
+    "h_rmse_ungauged_m": 0.28811989067244076,
+    "h_rmse_at_gauges_m": 0.22365502164551515,
+    "u_rmse_ms": 0.2945629703496651,
+    "v_rmse_ms": 0.37225621447470864,
+    "vector_rmse_ms": 0.4747020462524445,
+    "speed_rmse_ms": 0.38865548934531796,
+    "relative_vector_error": 0.5841735963562843,
+    "sites": {
+      "Little Russel": {
+        "peak_speed_true_ms": 1.8393659455607225,
+        "peak_speed_pred_ms": 1.2333374669122286,
+        "mean_cubed_speed_error_pct": -61.15563578971217
+      },
+      "Big Russel": {
+        "peak_speed_true_ms": 2.3669545035835164,
+        "peak_speed_pred_ms": 1.208696593248222,
+        "mean_cubed_speed_error_pct": -88.55951794704096
+      },
+      "Alderney Race": {
+        "peak_speed_true_ms": 3.4672449317589833,
+        "peak_speed_pred_ms": 1.4959203215842476,
+        "mean_cubed_speed_error_pct": -92.16174335980607
+      },
+      "The Swinge": {
+        "peak_speed_true_ms": 3.3015776763422164,
+        "peak_speed_pred_ms": 1.9224971539752214,
+        "mean_cubed_speed_error_pct": -80.65466657414366
+      }
+    }
+  },
+  "lbfgs": null,
+  "heldout": {
+    "label": "Rosaire (Herm)",
+    "cell": 620,
+    "hours": 2208,
+    "rmse_m": 0.21826550552040538,
+    "corr": 0.9945373744096363
+  }
+}

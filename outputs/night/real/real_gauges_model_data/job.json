@@ -1,0 +1,15 @@
+{
+  "stage": "real",
+  "name": "real_gauges_model_data",
+  "dir": "outputs/night/real/real_gauges_model_data",
+  "config": {
+    "fourier_sigma2": 5.0,
+    "layout": "real",
+    "region": "wide",
+    "gauge_data": "model",
+    "seed": 0,
+    "log_every": 500,
+    "threads": 4
+  },
+  "heldout_from": null
+}

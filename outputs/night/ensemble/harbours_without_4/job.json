@@ -1,0 +1,15 @@
+{
+  "stage": "ensemble",
+  "name": "harbours_without_4",
+  "dir": "outputs/night/ensemble/harbours_without_4",
+  "config": {
+    "fourier_sigma2": 5.0,
+    "layout": "harbours~4",
+    "region": "channel",
+    "gauge_data": "model",
+    "seed": 104,
+    "log_every": 500,
+    "threads": 4
+  },
+  "heldout_from": "harbours"
+}

@@ -136,18 +136,54 @@ def nearest_ocean_cell(td: TideData, lat: float, lon: float) -> int:
     return int(np.argmin(d2))
 
 
+def _layout_part(td: TideData, part: str) -> tuple[list[int], list[str]]:
+    if part == "harbours":
+        return [nearest_ocean_cell(td, la, lo) for la, lo in HARBOUR_GAUGES.values()], list(HARBOUR_GAUGES)
+    if part.startswith("harbours~"):                       # leave one harbour out (0-based index)
+        drop = int(part.split("~")[1])
+        names = [n for i, n in enumerate(HARBOUR_GAUGES) if i != drop]
+        return [nearest_ocean_cell(td, *HARBOUR_GAUGES[n]) for n in names], names
+    if part.startswith("random:"):
+        _, n, seed = part.split(":")
+        rng = np.random.default_rng(int(seed))
+        idx = np.sort(rng.choice(td.n_ocean, size=int(n), replace=False))
+        return [int(i) for i in idx], [f"G{i}" for i in range(len(idx))]
+    if part == "real" or part.startswith("real~"):        # the free real tide gauges in the wide box
+        from .realgauges import REAL_GAUGES
+        drop = int(part.split("~")[1]) if "~" in part else -1
+        codes = [c for i, c in enumerate(REAL_GAUGES) if i != drop]
+        return ([nearest_ocean_cell(td, *REAL_GAUGES[c][1:]) for c in codes], [f"real:{c}" for c in codes])
+    if part.startswith("pt:"):                             # one gauge at a position: pt:LAT:LON
+        _, la, lo = part.split(":")
+        return [nearest_ocean_cell(td, float(la), float(lo))], [part]
+    if part.startswith("coast:"):                          # N random cells next to land: coast:N:SEED
+        _, n, seed = part.split(":")
+        dist = distance_to_land(td)
+        cand = np.flatnonzero(dist[td.rows, td.cols] == 1)
+        rng = np.random.default_rng(int(seed))
+        idx = np.sort(rng.choice(cand, size=int(n), replace=False))
+        return [int(i) for i in idx], [f"coast{i}" for i in range(len(idx))]
+    raise ValueError(f"unknown gauge layout part {part!r}")
+
+
 def gauge_layout(td: TideData, spec: str) -> tuple[np.ndarray, list[str]]:
     """Return (ocean-cell indices, labels) for a gauge layout.
 
-    spec = "harbours"        five virtual gauges at island harbours
-         = "random:N:SEED"   N cells chosen uniformly at random
+    spec is one part, or several joined with "+" (duplicate cells are dropped):
+        harbours          five virtual gauges at island harbours
+        harbours~K        the same without harbour K (0-based; leave-one-out)
+        random:N:SEED     N cells chosen uniformly at random
+        real              the real tide gauges (Jersey, Dielette, Cherbourg; wide box)
+        real~K            the same without real gauge K (0-based; leave-one-out)
+        pt:LAT:LON        one gauge at the nearest sea cell
+        coast:N:SEED      N random sea cells next to land
+    e.g. "real+pt:49.455:-2.528" = the real gauges plus one at St Peter Port.
     """
-    if spec == "harbours":
-        idx = [nearest_ocean_cell(td, la, lo) for la, lo in HARBOUR_GAUGES.values()]
-        return np.array(idx), list(HARBOUR_GAUGES)
-    if spec.startswith("random:"):
-        _, n, seed = spec.split(":")
-        rng = np.random.default_rng(int(seed))
-        idx = np.sort(rng.choice(td.n_ocean, size=int(n), replace=False))
-        return idx, [f"G{i}" for i in range(len(idx))]
-    raise ValueError(f"unknown gauge layout {spec!r}")
+    idx: list[int] = []
+    labels: list[str] = []
+    for part in spec.split("+"):
+        i_part, l_part = _layout_part(td, part)
+        for i, lab in zip(i_part, l_part):
+            if i not in idx:
+                idx.append(i); labels.append(lab)
+    return np.array(idx, dtype=int), labels

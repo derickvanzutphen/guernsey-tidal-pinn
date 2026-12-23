@@ -1,0 +1,15 @@
+{
+  "stage": "real",
+  "name": "leave_out_real_2",
+  "dir": "outputs/night/real/leave_out_real_2",
+  "config": {
+    "fourier_sigma2": 5.0,
+    "layout": "real~2",
+    "region": "wide",
+    "gauge_data": "real",
+    "seed": 12,
+    "log_every": 500,
+    "threads": 4
+  },
+  "heldout_from": "real"
+}

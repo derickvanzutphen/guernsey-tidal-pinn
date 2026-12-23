@@ -21,8 +21,6 @@ Writes outputs/real_gauges.json and outputs/figures/real_gauges.png.
 
 import argparse
 import json
-import time
-import urllib.request
 from pathlib import Path
 
 import matplotlib
@@ -32,57 +30,13 @@ import numpy as np
 
 from tidepinn import experiment, harmonics
 
-GAUGE_DIR = Path("data") / "real_gauges"
+from tidepinn.realgauges import GAUGE_DIR, despike, download, load_observed  # noqa: E402
+
 GAUGES = {  # IOC code: (name, lat, lon, model file)
     "jers": ("St Helier, Jersey", 49.18, -2.12, "amm15_zos_2025_jersey.nc"),
     "diel": ("Dielette, France", 49.55, -1.86, "amm15_zos_2025_dielette.nc"),
 }
 YEAR = 2025
-IOC_URL = ("https://www.ioc-sealevelmonitoring.org/service.php?query=data&code={code}"
-           "&timestart={a}&timestop={b}&format=json")
-
-
-def download(code: str) -> None:
-    GAUGE_DIR.mkdir(parents=True, exist_ok=True)
-    for month in range(1, 13):
-        path = GAUGE_DIR / f"ioc_{code}_{YEAR}-{month:02d}.json"
-        if path.exists():
-            continue
-        a = f"{YEAR}-{month:02d}-01T00:00:00"
-        b = f"{YEAR + month // 12}-{month % 12 + 1:02d}-01T00:00:00"
-        req = urllib.request.Request(IOC_URL.format(code=code, a=a, b=b),
-                                     headers={"User-Agent": "tide-research-script"})
-        with urllib.request.urlopen(req, timeout=120) as r:
-            path.write_bytes(r.read())
-        print(f"  {path}")
-        time.sleep(1.0)  # be polite to the public service
-
-
-def load_observed(code: str):
-    """Hourly values from the raw 15-min (or finer) readings of the primary sensor:
-    the mean of the readings within +-22.5 min of each full hour, so the value is
-    centred on the hour like the model's instantaneous hourly output."""
-    rows = []
-    for path in sorted(GAUGE_DIR.glob(f"ioc_{code}_{YEAR}-*.json")):
-        rows += json.loads(path.read_text())
-    if not rows:
-        raise FileNotFoundError(f"no gauge data for {code}: run with --download")
-    sensors = {}
-    for r in rows:
-        sensors[r["sensor"]] = sensors.get(r["sensor"], 0) + 1
-    sensor = max(sensors, key=sensors.get)
-    t = np.array([np.datetime64(r["stime"].replace(" ", "T")) for r in rows if r["sensor"] == sensor])
-    z = np.array([r["slevel"] for r in rows if r["sensor"] == sensor], dtype=float)
-    t0 = np.datetime64(f"{YEAR}-01-01T00:00:00")
-    minutes = (t - t0) / np.timedelta64(1, "m")
-    hour = np.rint(minutes / 60.0).astype(int)
-    n_hours = int((np.datetime64(f"{YEAR + 1}-01-01T00:00:00") - t0) / np.timedelta64(1, "h"))
-    keep = (np.abs(minutes - 60.0 * hour) <= 22.5) & (hour >= 0) & (hour < n_hours) & np.isfinite(z)
-    hour, z = hour[keep], z[keep]
-    total = np.bincount(hour, weights=z, minlength=n_hours)
-    count = np.bincount(hour, minlength=n_hours)
-    hourly = np.where(count >= 2, total / np.maximum(count, 1), np.nan)   # >= 2 readings near the hour
-    return hourly, sensor
 
 
 def load_model(fname: str, lat: float, lon: float):
@@ -99,15 +53,6 @@ def load_model(fname: str, lat: float, lon: float):
     t0 = np.datetime64(f"{YEAR}-01-01T00:00:00")
     hours = ((ds["time"].values - t0) / np.timedelta64(1, "h")).astype(int)
     return hours, zos[:, i, j].astype(float), float(la[i]), float(lo[j]), float(dist[i, j])
-
-
-def despike(t, z, om):
-    """Drop gross errors: points more than 8 robust standard deviations from a tidal fit."""
-    ok = np.isfinite(z)
-    c = harmonics.fit(t[ok], z[ok, None], om)
-    resid = z - harmonics.predict(c, t, om)[:, 0]
-    mad = np.nanmedian(np.abs(resid - np.nanmedian(resid))) * 1.4826
-    return np.where(np.abs(resid) <= 8 * mad, z, np.nan)
 
 
 def main():

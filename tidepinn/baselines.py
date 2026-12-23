@@ -107,7 +107,7 @@ class QuadraticSurface:
 def _gauge_spline(td: TideData, gauge_idx, train, omegas, domain: Domain, surface: str = "tps"):
     lat_g, lon_g = td.cell_latlon(gauge_idx)
     xg, yg = domain.metric_km(lat_g, lon_g)
-    coef_g = harmonics.fit(td.t_hours[train], td.h[train][:, gauge_idx], omegas)   # (1+2K, G)
+    coef_g = harmonics.fit(td.t_hours[train], td.h[train][:, gauge_idx], omegas)   # (1+2K, G); NaN-safe
     mean_g, A_g = harmonics.to_complex(coef_g)
     vals = np.concatenate([mean_g[None].astype(complex), A_g], 0).T               # (G, 1+K)
     if surface == "tps":

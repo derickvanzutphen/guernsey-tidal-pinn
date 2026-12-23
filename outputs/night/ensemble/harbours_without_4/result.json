@@ -1,0 +1,57 @@
+{
+  "job": {
+    "stage": "ensemble",
+    "name": "harbours_without_4",
+    "dir": "outputs/night/ensemble/harbours_without_4",
+    "config": {
+      "fourier_sigma2": 5.0,
+      "layout": "harbours~4",
+      "region": "channel",
+      "gauge_data": "model",
+      "seed": 104,
+      "log_every": 500,
+      "threads": 4
+    },
+    "heldout_from": "harbours"
+  },
+  "minutes": 78.49748752911886,
+  "metrics": {
+    "h_rmse_ungauged_m": 0.27570282491222203,
+    "h_rmse_at_gauges_m": 0.22188835652666938,
+    "u_rmse_ms": 0.2622156769818966,
+    "v_rmse_ms": 0.3628252166904366,
+    "vector_rmse_ms": 0.44765969119581966,
+    "speed_rmse_ms": 0.345761669691969,
+    "relative_vector_error": 0.5508949746775164,
+    "sites": {
+      "Little Russel": {
+        "peak_speed_true_ms": 1.8393659455607225,
+        "peak_speed_pred_ms": 1.1383674941131232,
+        "mean_cubed_speed_error_pct": -68.12938121946233
+      },
+      "Big Russel": {
+        "peak_speed_true_ms": 2.3669545035835164,
+        "peak_speed_pred_ms": 1.3899171921904467,
+        "mean_cubed_speed_error_pct": -85.47268876225782
+      },
+      "Alderney Race": {
+        "peak_speed_true_ms": 3.4672449317589833,
+        "peak_speed_pred_ms": 1.8171231855164334,
+        "mean_cubed_speed_error_pct": -86.08526415847858
+      },
+      "The Swinge": {
+        "peak_speed_true_ms": 3.3015776763422164,
+        "peak_speed_pred_ms": 1.9885814035882377,
+        "mean_cubed_speed_error_pct": -76.33397637460939
+      }
+    }
+  },
+  "lbfgs": null,
+  "heldout": {
+    "label": "Bonne Nuit (Jersey)",
+    "cell": 137,
+    "hours": 2208,
+    "rmse_m": 0.26002392364571747,
+    "corr": 0.995501953053259
+  }
+}

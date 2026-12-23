@@ -1,0 +1,15 @@
+{
+  "stage": "final",
+  "name": "random-25-s0_seed2",
+  "dir": "outputs/night/final/random-25-s0_seed2",
+  "config": {
+    "fourier_sigma2": 5.0,
+    "layout": "random:25:0",
+    "region": "channel",
+    "gauge_data": "model",
+    "seed": 2,
+    "log_every": 500,
+    "threads": 4
+  },
+  "heldout_from": null
+}

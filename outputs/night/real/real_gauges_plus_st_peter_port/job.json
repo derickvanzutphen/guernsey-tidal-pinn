@@ -1,0 +1,15 @@
+{
+  "stage": "real",
+  "name": "real_gauges_plus_st_peter_port",
+  "dir": "outputs/night/real/real_gauges_plus_st_peter_port",
+  "config": {
+    "fourier_sigma2": 5.0,
+    "layout": "real+pt:49.455:-2.528",
+    "region": "wide",
+    "gauge_data": "real",
+    "seed": 0,
+    "log_every": 500,
+    "threads": 4
+  },
+  "heldout_from": null
+}

@@ -16,12 +16,29 @@ DEFAULT_SPLIT = "2025-10-01T00:00:00"
 OUT_DIR = Path("outputs")
 
 
+REGIONS = {  # name: (processed data file, output folder)
+    "channel": (Path("data") / "processed_amm15_2025.npz", OUT_DIR),
+    "wide": (Path("data") / "wide" / "processed_amm15_2025.npz", OUT_DIR / "wide"),
+}
+
+
+def load_region(region: str = "channel") -> TideData:
+    """'channel' = the main 72 x 77 km box; 'wide' = 49.1-49.9 N, 3.0-1.5 W, which
+    also contains the real tide gauges at Jersey, Dielette and Cherbourg."""
+    from . import data
+    return data.load(REGIONS[region][0])
+
+
+def out_dir(region: str = "channel") -> Path:
+    return REGIONS[region][1]
+
+
 def layout_tag(spec: str) -> str:
     """'random:25:0' -> 'random-25-s0' (safe as a folder name)."""
-    if spec.startswith("random:"):
+    if spec.startswith("random:") and "+" not in spec:
         _, n, seed = spec.split(":")
         return f"random-{n}-s{seed}"
-    return spec
+    return spec.replace("~", "-minus").replace(":", "-").replace("+", "_")
 
 
 def coef_predictions(coefs, t_hours, omegas):
@@ -29,12 +46,16 @@ def coef_predictions(coefs, t_hours, omegas):
     return [None if c is None else harmonics.predict(c, t_hours, omegas) for c in coefs]
 
 
-def baseline_coefs(td: TideData, spec: str, split: str = DEFAULT_SPLIT) -> dict:
-    """Harmonic coefficient fields for every classical method on one gauge layout."""
+def baseline_coefs(td: TideData, spec: str, split: str = DEFAULT_SPLIT, gauge_data: str = "model") -> dict:
+    """Harmonic coefficient fields for every classical method on one gauge layout.
+    gauge_data="real": the real gauges in the layout give their observed sea level."""
     om = harmonics.omegas_rad_per_hour()
     domain = Domain.from_data(td)
     train, _ = td.time_split(split)
-    g, _ = gauge_layout(td, spec)
+    g, labels = gauge_layout(td, spec)
+    if gauge_data == "real":
+        from .realgauges import inject
+        td = inject(td, g, labels, train)
     out = {}
     for surface in ("tps", "quadratic"):
         h = baselines.spline_tide(td, g, train, om, domain, surface)

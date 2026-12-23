@@ -134,25 +134,37 @@ at all. **The physics is what turns 25 numbers into a map.**
   found a lazy answer: a flat sea and no currents satisfies the equations
   perfectly. Fix: start the network at zero, train on the gauges first (300
   steps), then fade the physics in over 300 more steps.
-* **The mass equation fights the truth.** I checked how well the *truth itself*
-  obeys the equations on this grid. Momentum: very well (about 6% error in open
-  water). Mass: badly (about 50% error in open water, about 240% next to coasts).
-  The likely reason is that Copernicus re-grids its model from its own rotated
-  grid onto a regular latitude-longitude grid, which breaks exact water
-  conservation. Forcing strict mass conservation then pulls the PINN *away* from
-  the answer sheet, so the mass term is weighted very lightly.
+* **The mass equation is touchy.** I checked how well the *truth itself* obeys
+  the equations on this grid. Momentum: about 6% off in open water. Mass: about
+  8% off compared with the size of the flows. But in the mass equation the water
+  flowing in and the water flowing out almost cancel: each is about 8 times
+  bigger than the rise and fall of the sea they produce. So an 8% error in the
+  flows turns into about a 60% error in the predicted rise and fall. (Copernicus
+  re-grids its model from its own rotated grid onto a regular latitude-longitude
+  grid, which is a likely source of those few percent.) Forcing strict mass
+  conservation then pulls the PINN *away* from the answer sheet, so the mass term
+  is weighted very lightly. My first write-up called this "a 50% violation of
+  mass conservation"; re-checking showed that was misleading, so it's corrected.
 * **The coastline rule blocked the channels.** On a 1.5 km grid the coastline is
   a staircase of square cells, so "no flow into the land" pointed the wrong way
   along diagonal coasts and choked the narrow Little Russel. Switching that rule
   off was the single biggest improvement: the predicted Little Russel peak went
   from 0.73 to 1.33 m/s, and the overall error dropped too.
-* **Tuning, honestly.** I tried eleven settings, all on *one* gauge layout and
-  only scored on Oct-Dec 2025, then froze them before running the other layouts
-  and 2026. The ones that made things worse are written down too
+* **Tuning, honestly.** Round 1: eleven settings, all on *one* gauge layout and
+  only scored on Oct-Dec 2025, then frozen before running the other layouts and
+  2026. The ones that made things worse are written down too
   ([`outputs/tuning.md`](../outputs/tuning.md)): a much stronger momentum term
   stopped the network fitting the gauges; switching mass conservation off *or*
-  making it stronger both hurt; finer spatial detail hurt. Training twice as long
-  barely changed the overall error but pushed the channel peaks up a lot.
+  making it stronger both hurt. Training twice as long barely changed the overall
+  error but pushed the channel peaks up a lot.
+* **Round 2, overnight, with the rules written down first.** Four techniques
+  from PINN research papers, judged by a rule fixed in the code *before* the
+  runs (beat the run-to-run noise, don't weaken the channel peaks). Winner:
+  **multi-scale Fourier features**, which give the network a second, finer
+  "ruler" for position alongside the first. Error on the tuning layout
+  0.293 -> 0.257 m/s, and it then improved all five layouts it was never tuned
+  on. Two of the techniques did nothing and one made it worse; that's written
+  down too.
 * **A bug in the first version.** The first (DeepSeek-written) version left the
   sea-bed slope out of the mass equation. A unit test now checks the physics code
   against an independent finite-difference calculation.
@@ -163,13 +175,13 @@ Measured as the typical size of the current error, over every sea cell and every
 hour (RMS of the velocity error, in m/s). For scale, the currents here regularly
 reach 2-3.5 m/s, and guessing "no current at all" scores about 0.81 m/s.
 
-* With **25 random gauges**, the PINN's error is about **0.29-0.32 m/s**; the
-  classical method's is **0.56-0.71 m/s**. Roughly half.
-* With **50 gauges**: 0.28 vs 0.61. With **10 gauges**: 0.41 vs 0.56, a smaller win.
+* With **25 random gauges**, the PINN's error is about **0.26-0.29 m/s**; the
+  classical method's is **0.56-0.68 m/s**. Half to two-thirds less.
+* With **50 gauges**: 0.25 vs 0.61. With **10 gauges**: 0.38 vs 0.56, a smaller win.
 * With the **5 island harbours** (the realistic case): the classical method
   falls apart (1.61 m/s, worse than guessing zero) because it has to guess the
   edges of the map from 5 points clustered in the middle. The PINN stays sane
-  (0.51 m/s), mainly by predicting gentle currents where it has no information.
+  (0.48 m/s), mainly by predicting gentle currents where it has no information.
 * On **2026**, a year no method saw, the results are almost identical. The
   model hasn't just memorised 2025.
 * Training the network again from two other random starting points changes the
@@ -178,10 +190,35 @@ reach 2-3.5 m/s, and guessing "no current at all" scores about 0.81 m/s.
   at about 0.22 m, which is the floor: the leftover is weather (storm surges),
   which no tide method can predict.
 
+### With real tide gauges
+
+In a bigger box there are three real tide gauges: St Helier (Jersey), Dielette
+and Cherbourg (France). Feeding the PINN their *real* recorded sea level, gaps
+and all, instead of model values gives almost the same current error (0.60 vs
+0.59 m/s). With only three gauges about 100 km apart, the classical method gives
+nonsense (worse than guessing zero). Trained on two real gauges, the PINN
+predicts the third one's real record to within 0.31 m at Dielette (classical:
+1.40 m). And a public gauge at St Peter Port would make the currents better.
+
+### Does it know when it's wrong?
+
+Five networks, each trained without one of the five harbour gauges, each
+predicting the harbour it never saw. That gives an error estimate without
+looking at the answers: 0.33 m, against a true error of 0.31 m. Where the five
+networks disagree is roughly where they're wrong (correlation 0.70). But the
+disagreement is too small: the real errors are about 2.3 times bigger, so it's
+over-confident. In banking this is called model risk, and it's the kind of
+thing that has to be checked before anyone relies on a model.
+
+I also used the disagreement to pick three new tide-gauge sites. They helped,
+but no more than three random coastal sites did. Sea-level disagreement turned
+out to be the wrong guide for improving *currents*. That's a negative result,
+and it's reported as one.
+
 ### What it still gets wrong
 
 * **Peak speeds in the narrow channels are still too low.** With 25 or more
-  gauges, the PINN gets about 80-85% of the true peak speed in the Little Russel
+  gauges, the PINN gets about 75-85% of the true peak speed in the Little Russel
   and the Alderney Race, about 70% in the Big Russel and 60-70% in the Swinge
   (much less with only the five harbour gauges). Before tuning it got almost
   nothing in the Little Russel; switching off the coastline rule fixed most of
@@ -210,15 +247,17 @@ the future (Oct-Dec 2025) and a whole unseen year (2026). The settings were
 tuned on one layout only and kept fixed for the others.
 
 **Why is the mass equation weighted so lightly? Isn't that cheating?**
-It's the opposite: I measured that the "truth" data itself doesn't satisfy that
-equation on this grid. Enforcing it strictly would make the model disagree with
-the truth for reasons that have nothing to do with the ocean. This is one of
-the more interesting findings: it's a known risk with re-gridded model data.
+It's the opposite: the "truth" data itself only satisfies that equation to
+within a few percent of the flows, and because inflow and outflow nearly cancel,
+those few percent become a big error in the rise and fall of the sea. Enforcing
+it strictly would make the model disagree with the truth for reasons that have
+nothing to do with the ocean.
 
 **What would you do next?**
-Use the model's native-grid data (so mass conservation holds), validate the
-currents against real current-meter data, and try real harbour tide gauges
-(St Peter Port) as the inputs.
+Use the model's native-grid data (so mass conservation holds more exactly),
+validate the currents against real current-meter data, get the St Peter Port
+harbour gauge record, and move the edge of the map away from the Alderney Race,
+where the biggest errors are.
 
 ## 10. Glossary
 

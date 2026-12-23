@@ -40,7 +40,13 @@ def fit(t_hours: np.ndarray, y: np.ndarray, omegas: np.ndarray) -> np.ndarray:
     """Least-squares harmonic fit. y: (T,) or (T, N). Returns coefficients (1+2K, N)."""
     G = basis(t_hours, omegas)
     y2 = y.reshape(y.shape[0], -1).astype(np.float64)
-    coef, *_ = np.linalg.lstsq(G, y2, rcond=None)
+    ok = np.isfinite(y2)
+    if ok.all():
+        coef, *_ = np.linalg.lstsq(G, y2, rcond=None)
+        return coef
+    coef = np.empty((G.shape[1], y2.shape[1]))     # gaps (real gauges): fit each column on its own rows
+    for j in range(y2.shape[1]):
+        coef[:, j], *_ = np.linalg.lstsq(G[ok[:, j]], y2[ok[:, j], j], rcond=None)
     return coef
 
 

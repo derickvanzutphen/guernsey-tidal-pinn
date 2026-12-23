@@ -1,0 +1,15 @@
+{
+  "stage": "placement",
+  "name": "harbours_plus_chosen",
+  "dir": "outputs/night/placement/harbours_plus_chosen",
+  "config": {
+    "fourier_sigma2": 5.0,
+    "layout": "harbours+pt:49.5135:-2.5152+pt:49.4730:-2.6364+pt:49.2568:-2.2121",
+    "region": "channel",
+    "gauge_data": "model",
+    "seed": 0,
+    "log_every": 500,
+    "threads": 4
+  },
+  "heldout_from": null
+}

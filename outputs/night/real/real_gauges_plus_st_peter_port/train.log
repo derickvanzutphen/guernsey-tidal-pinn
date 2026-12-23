@@ -1,0 +1,15 @@
+[PINN] region=wide layout=real+pt:49.455:-2.528 gauges=4 gauge_data=real train hours=6552 steps=6000 colloc=2048
+  step      0 total=1.041e+00 gauge_rmse= 203.2 cm  [     0 s]
+  step    500 total=2.699e-02 gauge_rmse=  18.5 cm mass=2.254e+02 mom=2.533e-01  [   146 s]
+  step   1000 total=1.017e-02 gauge_rmse=  16.9 cm mass=8.985e+01 mom=2.034e-02  [   560 s]
+  step   1500 total=8.954e-03 gauge_rmse=  16.9 cm mass=5.407e+01 mom=1.227e-02  [   975 s]
+  step   2000 total=9.029e-03 gauge_rmse=  16.9 cm mass=5.284e+01 mom=1.332e-02  [  1386 s]
+  step   2500 total=8.881e-03 gauge_rmse=  16.9 cm mass=4.863e+01 mom=1.207e-02  [  1800 s]
+  step   3000 total=8.612e-03 gauge_rmse=  16.9 cm mass=4.180e+01 mom=1.029e-02  [  2213 s]
+  step   3500 total=8.145e-03 gauge_rmse=  16.8 cm mass=3.906e+01 mom=6.156e-03  [  2629 s]
+  step   4000 total=8.040e-03 gauge_rmse=  16.8 cm mass=3.423e+01 mom=5.667e-03  [  3042 s]
+  step   4500 total=7.975e-03 gauge_rmse=  16.8 cm mass=3.711e+01 mom=4.763e-03  [  3457 s]
+  step   5000 total=7.737e-03 gauge_rmse=  16.8 cm mass=3.174e+01 mom=2.978e-03  [  3904 s]
+  step   5500 total=7.663e-03 gauge_rmse=  16.8 cm mass=2.644e+01 mom=2.787e-03  [  4320 s]
+  step   5999 total=7.599e-03 gauge_rmse=  16.8 cm mass=2.390e+01 mom=2.422e-03  [  4732 s]
+saved outputs/night/real/real_gauges_plus_st_peter_port/model.pt

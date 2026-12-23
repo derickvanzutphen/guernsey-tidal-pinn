@@ -1,0 +1,57 @@
+{
+  "job": {
+    "stage": "ensemble",
+    "name": "harbours_without_0",
+    "dir": "outputs/night/ensemble/harbours_without_0",
+    "config": {
+      "fourier_sigma2": 5.0,
+      "layout": "harbours~0",
+      "region": "channel",
+      "gauge_data": "model",
+      "seed": 100,
+      "log_every": 500,
+      "threads": 4
+    },
+    "heldout_from": "harbours"
+  },
+  "minutes": 78.71723020076752,
+  "metrics": {
+    "h_rmse_ungauged_m": 0.2804475979613013,
+    "h_rmse_at_gauges_m": 0.22480717317787577,
+    "u_rmse_ms": 0.2933027839868491,
+    "v_rmse_ms": 0.3769776566315848,
+    "vector_rmse_ms": 0.47763864656649935,
+    "speed_rmse_ms": 0.3793177614039881,
+    "relative_vector_error": 0.5877874092312558,
+    "sites": {
+      "Little Russel": {
+        "peak_speed_true_ms": 1.8393659455607225,
+        "peak_speed_pred_ms": 0.834348970573531,
+        "mean_cubed_speed_error_pct": -87.76519663883496
+      },
+      "Big Russel": {
+        "peak_speed_true_ms": 2.3669545035835164,
+        "peak_speed_pred_ms": 1.3862778138055898,
+        "mean_cubed_speed_error_pct": -84.9389277226724
+      },
+      "Alderney Race": {
+        "peak_speed_true_ms": 3.4672449317589833,
+        "peak_speed_pred_ms": 1.6234728311668645,
+        "mean_cubed_speed_error_pct": -90.11048618710869
+      },
+      "The Swinge": {
+        "peak_speed_true_ms": 3.3015776763422164,
+        "peak_speed_pred_ms": 1.9015904989916612,
+        "mean_cubed_speed_error_pct": -80.11316012293872
+      }
+    }
+  },
+  "lbfgs": null,
+  "heldout": {
+    "label": "St Peter Port (Guernsey)",
+    "cell": 618,
+    "hours": 2208,
+    "rmse_m": 0.2242500495155368,
+    "corr": 0.9948708083983193
+  }
+}

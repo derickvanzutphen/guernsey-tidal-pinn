@@ -1,0 +1,15 @@
+[PINN] region=channel layout=harbours+pt:49.2703:-2.2424+pt:49.5000:-2.5758+pt:49.4054:-2.6061 gauges=8 gauge_data=model train hours=6552 steps=6000 colloc=2048
+  step      0 total=1.046e+00 gauge_rmse= 205.7 cm  [     0 s]
+  step    500 total=1.741e-02 gauge_rmse=  17.5 cm mass=1.409e+02 mom=1.341e-01  [    89 s]
+  step   1000 total=9.140e-03 gauge_rmse=  16.2 cm mass=5.995e+01 mom=2.021e-02  [   307 s]
+  step   1500 total=8.178e-03 gauge_rmse=  16.1 cm mass=5.154e+01 mom=1.271e-02  [   525 s]
+  step   2000 total=7.880e-03 gauge_rmse=  16.0 cm mass=4.259e+01 mom=1.107e-02  [   743 s]
+  step   2500 total=7.259e-03 gauge_rmse=  16.0 cm mass=3.113e+01 mom=6.582e-03  [   962 s]
+  step   3000 total=7.138e-03 gauge_rmse=  16.0 cm mass=2.963e+01 mom=5.495e-03  [  1179 s]
+  step   3500 total=7.011e-03 gauge_rmse=  15.9 cm mass=3.117e+01 mom=4.289e-03  [  1397 s]
+  step   4000 total=7.041e-03 gauge_rmse=  15.9 cm mass=2.701e+01 mom=5.138e-03  [  1615 s]
+  step   4500 total=6.849e-03 gauge_rmse=  15.9 cm mass=2.807e+01 mom=3.251e-03  [  1833 s]
+  step   5000 total=6.640e-03 gauge_rmse=  15.9 cm mass=1.750e+01 mom=2.299e-03  [  2051 s]
+  step   5500 total=6.609e-03 gauge_rmse=  15.9 cm mass=1.844e+01 mom=1.872e-03  [  2269 s]
+  step   5999 total=6.619e-03 gauge_rmse=  15.9 cm mass=2.060e+01 mom=1.777e-03  [  2486 s]
+saved outputs/night/placement/harbours_plus_random_b/model.pt

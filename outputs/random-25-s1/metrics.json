@@ -62,33 +62,33 @@
     }
   },
   "PINN (physics-informed)": {
-    "h_rmse_ungauged_m": 0.217951249613262,
-    "h_rmse_at_gauges_m": 0.2164587382345987,
-    "u_rmse_ms": 0.21164965342883668,
-    "v_rmse_ms": 0.23147359499238224,
-    "vector_rmse_ms": 0.31364884979104274,
-    "speed_rmse_ms": 0.2132546906552899,
-    "relative_vector_error": 0.3859797488170232,
+    "h_rmse_ungauged_m": 0.21771255483401675,
+    "h_rmse_at_gauges_m": 0.21633954966606803,
+    "u_rmse_ms": 0.19097846471637017,
+    "v_rmse_ms": 0.20607631522886258,
+    "vector_rmse_ms": 0.2809630254743983,
+    "speed_rmse_ms": 0.1942440722259399,
+    "relative_vector_error": 0.34575621135460055,
     "sites": {
       "Little Russel": {
         "peak_speed_true_ms": 1.8393659455607225,
-        "peak_speed_pred_ms": 1.5052803885325141,
-        "mean_cubed_speed_error_pct": -27.966475229397183
+        "peak_speed_pred_ms": 1.4895023088950694,
+        "mean_cubed_speed_error_pct": -35.80888068524734
       },
       "Big Russel": {
         "peak_speed_true_ms": 2.3669545035835164,
-        "peak_speed_pred_ms": 1.7441191744854851,
-        "mean_cubed_speed_error_pct": -59.30062989189937
+        "peak_speed_pred_ms": 1.702093843289679,
+        "mean_cubed_speed_error_pct": -61.964140234731026
       },
       "Alderney Race": {
         "peak_speed_true_ms": 3.4672449317589833,
-        "peak_speed_pred_ms": 2.7761184416270424,
-        "mean_cubed_speed_error_pct": -56.58795703495365
+        "peak_speed_pred_ms": 2.753617478036237,
+        "mean_cubed_speed_error_pct": -57.84256538316268
       },
       "The Swinge": {
         "peak_speed_true_ms": 3.3015776763422164,
-        "peak_speed_pred_ms": 2.259805424847048,
-        "mean_cubed_speed_error_pct": -69.21897753288114
+        "peak_speed_pred_ms": 2.3096574986677174,
+        "mean_cubed_speed_error_pct": -67.56905455424977
       }
     }
   },

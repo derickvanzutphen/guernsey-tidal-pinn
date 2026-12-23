@@ -1,0 +1,57 @@
+{
+  "job": {
+    "stage": "ensemble",
+    "name": "harbours_without_2",
+    "dir": "outputs/night/ensemble/harbours_without_2",
+    "config": {
+      "fourier_sigma2": 5.0,
+      "layout": "harbours~2",
+      "region": "channel",
+      "gauge_data": "model",
+      "seed": 102,
+      "log_every": 500,
+      "threads": 4
+    },
+    "heldout_from": "harbours"
+  },
+  "minutes": 80.27154046694437,
+  "metrics": {
+    "h_rmse_ungauged_m": 0.27829061944861566,
+    "h_rmse_at_gauges_m": 0.2234887211454058,
+    "u_rmse_ms": 0.2813247501597588,
+    "v_rmse_ms": 0.3711029350817828,
+    "vector_rmse_ms": 0.46568337255990216,
+    "speed_rmse_ms": 0.3672237274056325,
+    "relative_vector_error": 0.5730751166110875,
+    "sites": {
+      "Little Russel": {
+        "peak_speed_true_ms": 1.8393659455607225,
+        "peak_speed_pred_ms": 1.0041853866739991,
+        "mean_cubed_speed_error_pct": -77.65894370783515
+      },
+      "Big Russel": {
+        "peak_speed_true_ms": 2.3669545035835164,
+        "peak_speed_pred_ms": 1.2470735126563492,
+        "mean_cubed_speed_error_pct": -86.73940831715278
+      },
+      "Alderney Race": {
+        "peak_speed_true_ms": 3.4672449317589833,
+        "peak_speed_pred_ms": 1.6438470970722985,
+        "mean_cubed_speed_error_pct": -90.26705994176706
+      },
+      "The Swinge": {
+        "peak_speed_true_ms": 3.3015776763422164,
+        "peak_speed_pred_ms": 1.884287699193986,
+        "mean_cubed_speed_error_pct": -79.56279885745133
+      }
+    }
+  },
+  "lbfgs": null,
+  "heldout": {
+    "label": "Maseline (Sark)",
+    "cell": 564,
+    "hours": 2208,
+    "rmse_m": 0.21825864488917343,
+    "corr": 0.9945077220720004
+  }
+}

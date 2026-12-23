@@ -18,3 +18,9 @@ data/real_gauges/
 .playwright-mcp/
 # personal notes (CV, interviews): never published
 private/
+data/wide/
+outputs/night/**/*.pt
+outputs/night*/console.log
+outputs/night_quick/
+outputs/*_quick.*
+outputs/figures/*_quick.png

@@ -1,0 +1,17 @@
+{
+  "stage": "tune",
+  "name": "lbfgs",
+  "dir": "outputs/night/tune/lbfgs",
+  "config": {
+    "lbfgs_iters": 50,
+    "lbfgs_colloc": 8192,
+    "lbfgs_refresh": 12,
+    "layout": "random:25:0",
+    "region": "channel",
+    "gauge_data": "model",
+    "seed": 0,
+    "log_every": 500,
+    "threads": 4
+  },
+  "heldout_from": null
+}
