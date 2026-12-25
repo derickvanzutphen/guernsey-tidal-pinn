@@ -15,6 +15,6 @@ jobs:
       - name: Install dependencies (CPU-only PyTorch)
         run: |
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install numpy xarray netCDF4 pandas matplotlib pytest
+          pip install numpy scipy xarray netCDF4 pandas matplotlib pytest
       - name: Run unit tests
         run: python -m pytest tests -q
