@@ -5,8 +5,8 @@
 
 Reads outputs/<layout>/metrics.json (Oct-Dec 2025) and, if present,
 outputs/<layout>/metrics_2026.json (the unseen year), and writes
-outputs/figures/summary.png: current error of the best classical method and
-of the PINN, per layout, with "no current at all" and the harmonic-oracle
+outputs/figures/summary.png: current error of the simple classical method, the
+grid solver, the PINN and the PINN + solver average, per layout, with "no current at all" and the harmonic-oracle
 floor as reference lines.
 """
 
@@ -28,6 +28,8 @@ LAYOUTS = [  # (folder, label), top to bottom
 ]
 PINN, CLASSICAL = "#257de0", "#f47230"     # categorical slots 1 and 2
 INK, INK2, GRID = "#191919", "#666666", "#e6e6e6"
+SERIES = [("simple classical method", CLASSICAL, "o"), ("classical grid solver", INK2, "s"),
+          ("PINN", PINN, "o"), ("PINN + grid solver, averaged", INK, "D")]    # shape and colour both differ
 
 
 def best_classical(res):
@@ -43,12 +45,14 @@ def panel(ax, fname, title, refs):
         res = json.loads(path.read_text())
         if "PINN (physics-informed)" not in res:
             continue
-        rows.append((label, best_classical(res)["vector_rmse_ms"], res["PINN (physics-informed)"]["vector_rmse_ms"]))
+        rows.append((label, best_classical(res)["vector_rmse_ms"],
+                     *(res[k]["vector_rmse_ms"] for k in (experiment.SOLVER, experiment.PINN, experiment.HYBRID))))
     ys = list(range(len(rows)))[::-1]
-    for y, (label, c, p) in zip(ys, rows):
-        ax.plot([p, c], [y, y], color="#c8c8c8", lw=2, zorder=1, solid_capstyle="round")
-        ax.scatter([c], [y], s=70, color=CLASSICAL, edgecolor="white", linewidth=1.5, zorder=3)
-        ax.scatter([p], [y], s=70, color=PINN, edgecolor="white", linewidth=1.5, zorder=3)
+    for y, (label, *errs) in zip(ys, rows):
+        ax.plot([min(errs), max(errs)], [y, y], color="#c8c8c8", lw=2, zorder=1, solid_capstyle="round")
+        # the three good methods lie close together: small vertical offsets keep them readable
+        for x, dy, (_, color, marker) in zip(errs, (0.0, 0.2, 0.0, -0.2), SERIES):
+            ax.scatter([x], [y + dy], s=62, color=color, marker=marker, edgecolor="white", linewidth=1.2, zorder=3)
     ax.set_yticks(ys, [r[0] for r in rows], color=INK)
     zero, oracle = refs
     for x, text, style in ((zero, "no current\nat all", "--"), (oracle, "best any tide\nmodel can do", ":")):
@@ -84,9 +88,8 @@ def main():
             next_refs = (r["no current (u = v = 0)"]["vector_rmse_ms"],
                          r["harmonic oracle (fitted to TRUE currents; upper bound)"]["vector_rmse_ms"])
         panel(axes[0, 1], "metrics_2026.json", "Unseen year: 2026", next_refs)
-    handles = [plt.Line2D([], [], ls="", marker="o", ms=8, color=PINN, label="PINN (physics-informed network)"),
-               plt.Line2D([], [], ls="", marker="o", ms=8, color=CLASSICAL, label="best classical method")]
-    fig.legend(handles=handles, loc="outside upper center", ncol=2, frameon=False, fontsize=10)
+    handles = [plt.Line2D([], [], ls="", marker=m, ms=8, color=c, label=n) for n, c, m in SERIES]
+    fig.legend(handles=handles, loc="outside upper center", ncol=4, frameon=False, fontsize=10)
     fig.supxlabel("Lower is better. Every method saw sea level at the gauges only (Jan-Sep 2025), never a "
                   "current.   *settings were tuned on layout A.", fontsize=8, color=INK2)
     path = out / "figures" / "summary.png"

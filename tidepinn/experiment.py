@@ -73,15 +73,19 @@ PINN = "PINN (physics-informed)"
 HYBRID = "hybrid (mean of PINN and grid solver)"
 
 
-def solver_coefs(td: TideData, spec: str, split: str = DEFAULT_SPLIT, cache: Path | None = None):
+def solver_coefs(td: TideData, spec: str, split: str = DEFAULT_SPLIT, cache: Path | None = None,
+                 gauge_data: str = "model"):
     """Coefficients of the variational inverse for one layout (about half a minute). With
     `cache` (an .npz path) the solution is stored, and reused while its settings and
     the sea level it was fitted to stay the same."""
     from .inverse import InverseConfig, variational_inverse
     train, _ = td.time_split(split)
-    g, _ = gauge_layout(td, spec)
+    g, labels = gauge_layout(td, spec)
+    if gauge_data == "real":
+        from .realgauges import inject
+        td = inject(td, g, labels, train)
     cfg = InverseConfig()
-    key = json.dumps([asdict(cfg), spec, split, [int(i) for i in g], float(np.nansum(td.h[train][:, g], dtype=float))])
+    key = json.dumps([asdict(cfg), spec, split, gauge_data, [int(i) for i in g], round(float(np.nansum(td.h[train][:, g], dtype=float)), 3)])
     if cache is not None and cache.exists():
         with np.load(cache) as z:
             if str(z["key"]) == key:

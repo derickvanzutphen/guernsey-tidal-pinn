@@ -108,10 +108,9 @@ def main():
         tag = experiment.layout_tag(spec)
         g, _ = gauge_layout(td, spec)
         res = json.loads((experiment.OUT_DIR / tag / "metrics.json").read_text())
-        best = min((k for k in res if k.startswith("classical")), key=lambda k: res[k]["vector_rmse_ms"])
         model, _ = load_model(experiment.OUT_DIR / tag / "pinn.pt")
         for method, coefs in (("pinn", experiment.pinn_coefs(model, td)),
-                              ("classical", experiment.baseline_coefs(td, spec)[best])):
+                              ("classical", experiment.solver_coefs(td, spec, cache=experiment.solver_cache(spec)))):
             _, u, v = experiment.coef_predictions(coefs, t, om)
             fields[f"{tag}/{method}"] = pack(u, v)
             errors[f"{tag}/{method}"] = rms(u, v)
@@ -122,7 +121,7 @@ def main():
         glat, glon = td.cell_latlon(g)
         layouts[tag] = {"label": label, "gauges": [[round(float(a), 4), round(float(b), 4)] for a, b in zip(glat, glon)],
                         "test_rmse": {"pinn": round(res["PINN (physics-informed)"]["vector_rmse_ms"], 3),
-                                      "classical": round(res[best]["vector_rmse_ms"], 3)}}
+                                      "classical": round(res[experiment.SOLVER]["vector_rmse_ms"], 3)}}
 
     out = {
         "start": t_start, "hours": HOURS, "step": STEP,
@@ -137,7 +136,7 @@ def main():
 
     gif_path = experiment.OUT_DIR / "figures" / "demo.gif"
     make_gif(td, t_start, [("Ocean model (truth)", td.u[hrs], td.v[hrs]),
-                           ("PINN", *gif["pinn"]), ("Classical method", *gif["classical"])],
+                           ("PINN", *gif["pinn"]), ("Classical grid solver", *gif["classical"])],
              gif["gauges"], gif_path)
     print(f"saved {gif_path} ({gif_path.stat().st_size / 1e6:.2f} MB)")
 

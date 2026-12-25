@@ -65,7 +65,7 @@ def main():
     lines = [
         "# Results: tidal currents from tide gauges (test period Oct-Dec 2025)",
         "",
-        "Current error = RMS of the velocity-vector error over all 1,713 ocean cells and every test hour.",
+        f"Current error = RMS of the velocity-vector error over all {td.n_ocean:,} ocean cells and every test hour.",
         f"Reference: predicting no current at all gives {zero:.3f} m/s; a harmonic fit to the TRUE "
         f"currents (upper bound) gives {oracle['vector_rmse_ms']:.3f} m/s.",
         "Sea-level error is scored on cells without a gauge.",

@@ -60,10 +60,12 @@ def main():
         cfg = r["job"]["config"]
         cl = experiment.baseline_coefs(td, cfg["layout"], split, gauge_data=cfg["gauge_data"])
         scored = {k: (v, experiment.score(td, v, cfg["layout"], split)) for k, v in cl.items()}
+        solver = experiment.solver_coefs(td, cfg["layout"], split, Path(args.runs) / name / "solver.npz", cfg["gauge_data"])
         if name in LABELS:
             bname = min(scored, key=lambda k: scored[k][1]["vector_rmse_ms"])
             b, p = scored[bname][1], r["metrics"]
-            table.append({"name": name, "label": LABELS[name], "classical": b, "pinn": p, "classical_method": bname})
+            table.append({"name": name, "label": LABELS[name], "classical": b, "pinn": p, "classical_method": bname,
+                          "solver": experiment.score(td, solver, cfg["layout"], split)})
         if r.get("heldout"):
             k, lab = r["heldout"]["cell"], r["heldout"]["label"]
             obs = inject(td, [k], [lab], train).h[test, k].astype(float)
@@ -75,7 +77,9 @@ def main():
                 if best_cl is None or e < best_cl[0]:
                     best_cl = (e, pred)
             loo.append({"gauge": REAL_GAUGES[lab.split(":")[1]][0], "hours": int(ok.sum()),
-                        "pinn_m": r["heldout"]["rmse_m"], "classical_m": best_cl[0]})
+                        "pinn_m": r["heldout"]["rmse_m"], "classical_m": best_cl[0],
+                        "solver_m": float(np.sqrt(np.mean((harmonics.predict(
+                            solver[0][:, [k]], td.t_hours[test], om)[:, 0][ok] - obs[ok]) ** 2)))})
             if series is None or ok.sum() > series["ok"].sum():
                 model, _ = load_model(Path(r["job"]["dir"]) / "model.pt")
                 pp = harmonics.predict(experiment.pinn_coefs(model, td)[0][:, [k]], td.t_hours[test], om)[:, 0]
@@ -86,20 +90,21 @@ def main():
     md = ["# Real tide gauges as inputs (wider area, test period Oct-Dec 2025)", "",
           f"Wider area: {td.n_ocean:,} sea cells. Currents scored against the AMM15 model; predicting no "
           f"current at all scores {zero:.2f} m/s here. Jersey's free gauge has no data from April to October 2025.", "",
-          "| Inputs | Classical: currents (m/s) | PINN: currents (m/s) | Classical: sea level (m) | PINN: sea level (m) |",
-          "|---|---|---|---|---|"]
+          "| Inputs | Simple classical: currents (m/s) | Grid solver: currents | PINN: currents "
+          "| Simple classical: sea level (m) | Grid solver: sea level | PINN: sea level |",
+          "|---|---|---|---|---|---|---|"]
     for row in table:
-        c, p = row["classical"], row["pinn"]
-        md.append(f"| {row['label']} | {c['vector_rmse_ms']:.3f} | {p['vector_rmse_ms']:.3f} | "
-                  f"{c['h_rmse_ungauged_m']:.3f} | {p['h_rmse_ungauged_m']:.3f} |")
+        ms = [row[k] for k in ("classical", "solver", "pinn")]
+        md.append(f"| {row['label']} | " + " | ".join(f"{m['vector_rmse_ms']:.3f}" for m in ms) + " | "
+                  + " | ".join(f"{m['h_rmse_ungauged_m']:.3f}" for m in ms) + " |")
     if any(row["classical"]["vector_rmse_ms"] > zero for row in table):
-        md += ["", "Where the classical currents are worse than predicting no current at all, its sea-level "
+        md += ["", "Where the simple classical currents are worse than predicting no current at all, its sea-level "
                "surface (fitted through 3-4 points about 100 km apart) is too crude for its slopes to mean anything."]
     if loo:
         md += ["", "Leave one out: trained on the other two real gauges, predicting the REAL sea level of the "
                "gauge it never saw (RMS error over the test period):", "",
-               "| Gauge left out | Hours compared | PINN (m) | Classical (m) |", "|---|---|---|---|"]
-        md += [f"| {x['gauge']} | {x['hours']:,} | {x['pinn_m']:.3f} | {x['classical_m']:.3f} |" for x in loo]
+               "| Gauge left out | Hours compared | PINN (m) | Grid solver (m) | Simple classical (m) |", "|---|---|---|---|---|"]
+        md += [f"| {x['gauge']} | {x['hours']:,} | {x['pinn_m']:.3f} | {x['solver_m']:.3f} | {x['classical_m']:.3f} |" for x in loo]
     out = experiment.OUT_DIR
     (out / f"{args.tag}.md").write_text("\n".join(md) + "\n")
     experiment.save_json({"table": table, "leave_one_out": loo, "no_current_ms": zero}, out / f"{args.tag}.json")

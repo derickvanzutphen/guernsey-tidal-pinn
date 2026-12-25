@@ -1,0 +1,80 @@
+{
+  "classical (tps + linear inversion)": {
+    "h_rmse_ungauged_m": 0.27387435050102565,
+    "h_rmse_at_gauges_m": 0.26613643361217176,
+    "u_rmse_ms": 1.5397491638458167,
+    "v_rmse_ms": 1.603697595936018,
+    "vector_rmse_ms": 2.223212420524601,
+    "speed_rmse_ms": 2.0166361365842542,
+    "relative_vector_error": 2.8273701278809322,
+    "sites": {
+      "Inner Sound (Stroma)": {
+        "peak_speed_true_ms": 2.801326380005059,
+        "peak_speed_pred_ms": 6.707983417466506,
+        "mean_cubed_speed_error_pct": 869.035649351749
+      },
+      "Pentland Firth (Stroma-Swona)": {
+        "peak_speed_true_ms": 5.018842913273448,
+        "peak_speed_pred_ms": 14.654167530431867,
+        "mean_cubed_speed_error_pct": 2592.86427747922
+      },
+      "Hoy Sound": {
+        "peak_speed_true_ms": 1.361439702671403,
+        "peak_speed_pred_ms": 0.7538305999306694,
+        "mean_cubed_speed_error_pct": -90.48178977224796
+      }
+    }
+  },
+  "classical (quadratic + linear inversion)": {
+    "h_rmse_ungauged_m": 0.2892817730559819,
+    "h_rmse_at_gauges_m": 0.2899435413519125,
+    "u_rmse_ms": 2.6158656071119086,
+    "v_rmse_ms": 2.506525311484715,
+    "vector_rmse_ms": 3.622902429211212,
+    "speed_rmse_ms": 3.4197407510772786,
+    "relative_vector_error": 4.60742572775029,
+    "sites": {
+      "Inner Sound (Stroma)": {
+        "peak_speed_true_ms": 2.801326380005059,
+        "peak_speed_pred_ms": 3.6239682203862698,
+        "mean_cubed_speed_error_pct": 51.698951125330645
+      },
+      "Pentland Firth (Stroma-Swona)": {
+        "peak_speed_true_ms": 5.018842913273448,
+        "peak_speed_pred_ms": 8.098431089363398,
+        "mean_cubed_speed_error_pct": 405.18939933344257
+      },
+      "Hoy Sound": {
+        "peak_speed_true_ms": 1.361439702671403,
+        "peak_speed_pred_ms": 0.9490747539394082,
+        "mean_cubed_speed_error_pct": -80.28067675434633
+      }
+    }
+  },
+  "variational inverse (grid solver)": {
+    "h_rmse_ungauged_m": 0.2943112509499828,
+    "h_rmse_at_gauges_m": 0.266142285267144,
+    "u_rmse_ms": 0.29694881317241684,
+    "v_rmse_ms": 0.3397102552028212,
+    "vector_rmse_ms": 0.4512002384025,
+    "speed_rmse_ms": 0.3492770531190802,
+    "relative_vector_error": 0.573813848813853,
+    "sites": {
+      "Inner Sound (Stroma)": {
+        "peak_speed_true_ms": 2.801326380005059,
+        "peak_speed_pred_ms": 3.8583730139330688,
+        "mean_cubed_speed_error_pct": 92.24109148148338
+      },
+      "Pentland Firth (Stroma-Swona)": {
+        "peak_speed_true_ms": 5.018842913273448,
+        "peak_speed_pred_ms": 4.107165046154098,
+        "mean_cubed_speed_error_pct": -52.05178896473555
+      },
+      "Hoy Sound": {
+        "peak_speed_true_ms": 1.361439702671403,
+        "peak_speed_pred_ms": 0.8651364566195227,
+        "mean_cubed_speed_error_pct": -78.53673462316128
+      }
+    }
+  }
+}

@@ -67,7 +67,9 @@ At any one place, each constituent is fully described by two numbers: its
 constituents. Fitting them to a record of sea level is called *harmonic
 analysis*, and it's how tide tables are made.
 
-## 5. The classical method (the baseline to beat)
+## 5. The classical methods (the opponents)
+
+### The simple one, step by step
 
 1. **Harmonic analysis at each gauge:** fit the 21 constituents.
 2. **Interpolate across the map:** spread each constituent's amplitude and phase
@@ -77,8 +79,17 @@ analysis*, and it's how tide tables are made.
    (linear) momentum equation, which says how a sea-surface slope that rises and
    falls at a known frequency drives a current, with Coriolis and friction.
 
-This is the "sensible engineer" approach, and it's a fair opponent: it uses the
-same physics, just simplified, and the same gauge data.
+The weakness: any error in the sea-level map of step 2 goes straight into the
+currents of step 3.
+
+### The strong one: the grid solver
+
+Put a grid over the sea and treat the sea level and the currents in every grid
+cell as unknowns. Then find the values that satisfy *everything at once* as well
+as possible: match the gauges, obey the momentum equations, conserve water, and
+be smooth. That is one very big "best fit" problem (about 5,000 unknowns per
+constituent), and because the simplified equations are linear, a computer solves it
+exactly in a second or two. Oceanographers have used this idea for decades.
 
 ## 6. The PINN
 
@@ -175,19 +186,28 @@ Measured as the typical size of the current error, over every sea cell and every
 hour (RMS of the velocity error, in m/s). For scale, the currents here regularly
 reach 2-3.5 m/s, and guessing "no current at all" scores about 0.81 m/s.
 
-* With **25 random gauges**, the PINN's error is about **0.26-0.29 m/s**; the
-  classical method's is **0.56-0.68 m/s**. Half to two-thirds less.
-* With **50 gauges**: 0.25 vs 0.61. With **10 gauges**: 0.38 vs 0.56, a smaller win.
-* With the **5 island harbours** (the realistic case): the classical method
-  falls apart (1.61 m/s, worse than guessing zero) because it has to guess the
-  edges of the map from 5 points clustered in the middle. The PINN stays sane
-  (0.48 m/s), mainly by predicting gentle currents where it has no information.
+| Gauges | Simple classical | Grid solver | PINN | PINN + solver averaged |
+|---|---|---|---|---|
+| 5 island harbours (the realistic case) | 1.61 | 0.44 | 0.48 | **0.41** |
+| 10 random | 0.56 | **0.32** | 0.38 | 0.33 |
+| 25 random (three sets) | 0.56-0.68 | 0.24-0.31 | 0.26-0.29 | **0.23-0.27** |
+| 50 random | 0.61 | 0.26 | 0.25 | **0.24** |
+
+* **The PINN easily beats the simple method.** With five harbours the simple method
+  falls apart (worse than guessing zero), because it has to guess the edges of the map
+  from five points clustered in the middle.
+* **The grid solver is as good as the PINN, or slightly better, and takes under a
+  minute instead of an hour.** That is an uncomfortable result for a PINN project,
+  and the most important one. It means the win over the simple method came from
+  using all the physics at once, not from the neural network as such.
+* **Averaging the two is best overall.** They make different mistakes, which
+  partly cancel: about 5% better than the solver alone, 11% better than the PINN alone.
 * On **2026**, a year no method saw, the results are almost identical. The
   model hasn't just memorised 2025.
 * Training the network again from two other random starting points changes the
   answer by less than 0.01 m/s, so it isn't a lucky run.
-* **Sea level** away from the gauges: the PINN and the classical method are both
-  at about 0.22 m, which is the floor: the leftover is weather (storm surges),
+* **Sea level** away from the gauges: with 10 or more gauges, every method with
+  physics is at about 0.22 m, which is the floor: the leftover is weather (storm surges),
   which no tide method can predict.
 
 ### With real tide gauges
@@ -195,7 +215,8 @@ reach 2-3.5 m/s, and guessing "no current at all" scores about 0.81 m/s.
 In a bigger box there are three real tide gauges: St Helier (Jersey), Dielette
 and Cherbourg (France). Feeding the PINN their *real* recorded sea level, gaps
 and all, instead of model values gives almost the same current error (0.60 vs
-0.59 m/s). With only three gauges about 100 km apart, the classical method gives
+0.59 m/s). The grid solver does better still here: 0.46 m/s either way. With only
+three gauges about 100 km apart, the simple classical method gives
 nonsense (worse than guessing zero). Trained on two real gauges, the PINN
 predicts the third one's real record to within 0.31 m at Dielette (classical:
 1.40 m). And a public gauge at St Peter Port would make the currents better.
@@ -233,12 +254,17 @@ and it's reported as one.
 Because the whole point is that current data doesn't exist in most places. The
 network never sees currents: it infers them from sea level plus physics.
 
+**So is the neural network pointless?**
+For this problem, on its own, a good classical solver does the job just as well and
+much faster. The network still adds something: it uses the full nonlinear equations,
+gives a smooth answer at any point rather than on a grid, and makes different
+mistakes, so combining the two gives the best map. Finding that out, by building
+the strongest opponent I could and then reporting the score, is the point of
+testing a model properly. Many PINN papers have been criticised for only comparing
+with weak methods.
+
 **Isn't the classical method using physics too?**
-Yes, the simplified linear version. The PINN uses the full nonlinear equations
-(including the terms that make currents speed up and spin off headlands), and
-it fits the sea level and the currents *together*, so each constrains the
-other. The classical method fits sea level first and then derives currents,
-so any error in the sea-level map goes straight into the currents.
+Yes, both are. The simple one uses it step by step, the grid solver all at once.
 
 **How do you know the PINN isn't just lucky?**
 Six gauge layouts, including three different random sets of 25; three

@@ -5,15 +5,23 @@
 **Can a handful of tide gauges, plus the physics of shallow water, tell us how fast the water
 flows through the Big Russel or the Alderney Race?**
 
-A physics-informed neural network (PINN) reconstructs depth-averaged tidal currents
-everywhere in a 72 x 77 km box around the Channel Islands from **sea level at a few gauges
-only**: it never sees a current measurement. Against a classical method given the same
-inputs, it is more accurate on every gauge layout tested and on a whole year it never saw:
-with 25 or more gauges it **cuts the current error by half to two-thirds**, and with just the
-five island harbours to **under a third**. It also works when fed **real tide-gauge records**
-instead of model data, and it can estimate its own error without being shown the answers.
+This project reconstructs depth-averaged tidal currents everywhere in a 72 x 77 km box around
+the Channel Islands from **sea level at a few gauges only**: no method ever sees a current
+measurement. It compares a physics-informed neural network (PINN) with classical methods that
+get the same inputs, on six gauge layouts and on a whole year none of them ever saw.
 
-![currents through a spring tide: ocean model vs PINN vs classical](outputs/figures/demo.gif)
+* The **PINN** cuts the current error of a simple classical method by half to two-thirds.
+* A **strong classical method** (the same physics solved directly on a grid, in under a minute)
+  then turned out to be **as good as the PINN or slightly better** on most layouts. We built it to test our
+  own result, and we report it because a neural network should be judged against a strong opponent.
+* The two make *different* mistakes, so **their plain average is the best overall**: lower error than either
+  alone on four of the six layouts, and the lowest mean error (0.29 m/s, against 0.30 for the solver and
+  0.32 for the PINN).
+
+It also works with **real tide-gauge records**, estimates its own error without being shown the
+answers, and can be [pointed at your own coast](docs/ADAPT.md) with one small file.
+
+![currents through a spring tide: ocean model vs PINN vs classical grid solver](outputs/figures/demo.gif)
 
 **[Interactive demo](docs/index.html)**: the same spring tide with flow particles, a layout
 switch and a linked hover readout (open `docs/index.html` in a browser, or see the GitHub
@@ -52,9 +60,11 @@ energy.
 
 | Method | What it does |
 |---|---|
-| Classical: harmonics + spline + linear inversion | fits 21 tidal constituents at each gauge, interpolates them across the map (thin-plate spline or quadratic surface), then turns the sea-surface slopes into currents by solving the linearised momentum equations, constituent by constituent. The better of the two surfaces **on the test set** is reported, which flatters the baseline |
+| Simple classical: harmonics + spline + linear inversion | fits 21 tidal constituents at each gauge, interpolates them across the map (thin-plate spline or quadratic surface), then turns the sea-surface slopes into currents by solving the linearised momentum equations, constituent by constituent. The better of the two surfaces **on the test set** is reported, which flatters the baseline |
 | Data-only network (ablation) | the same neural network as the PINN, trained on the gauges only |
 | **PINN** | a neural field mapping position to the 21-constituent harmonic coefficients of sea level and both current components; trained on the gauges **and** on the nonlinear shallow-water equations (mass, momentum with Coriolis and quadratic bottom friction) at fresh random sea points in space and time every step |
+| **Grid solver** (strong classical method) | [`tidepinn/inverse.py`](tidepinn/inverse.py): finds the sea level and currents at every grid cell that best satisfy the gauges, the momentum equations, water conservation and smoothness **together**, one sparse linear solve per constituent. The same idea as tidal inversion software such as OTIS |
+| **PINN + grid solver** | the plain average of the two, 50/50, fixed in advance (nothing fitted) |
 | Harmonic oracle (reference) | harmonic fit to the TRUE currents: the best any tidal method could do |
 
 Design choices worth knowing:
@@ -115,19 +125,44 @@ for tuning (table below; previous settings: harbours 0.51, 10 random 0.41, 25 A/
 Current error = RMS of the velocity-vector error (m/s) over every sea cell and hour.
 Predicting no current at all scores 0.81 m/s; the harmonic oracle 0.07 m/s.
 
-| Gauges | Classical, Oct-Dec 2025 | **PINN, Oct-Dec 2025** | Classical, 2026 | **PINN, 2026** |
+Test period Oct-Dec 2025 (the lowest error of each row in bold):
+
+| Gauges | Simple classical | Grid solver | PINN | PINN + solver |
 |---|---|---|---|---|
-| 5 island harbours | 1.61 | **0.48** | 1.66 | **0.49** |
-| 10 random | 0.56 | **0.38** | 0.58 | **0.39** |
-| 25 random (A, tuning layout) | 0.68 | **0.26** | 0.71 | **0.27** |
-| 25 random (B) | 0.66 | **0.28** | 0.68 | **0.29** |
-| 25 random (C) | 0.56 | **0.29** | 0.58 | **0.30** |
-| 50 random | 0.61 | **0.25** | 0.63 | **0.26** |
+| 5 island harbours | 1.61 | 0.44 | 0.48 | **0.41** |
+| 10 random | 0.56 | **0.32** | 0.38 | 0.33 |
+| 25 random (A, PINN tuning layout) | 0.68 | 0.25 | 0.26 | **0.23** |
+| 25 random (B) | 0.66 | **0.24** | 0.28 | **0.24** |
+| 25 random (C) | 0.56 | 0.31 | 0.29 | **0.27** |
+| 50 random | 0.61 | 0.26 | 0.25 | **0.24** |
+
+The whole of 2026, a year no method saw:
+
+| Gauges | Simple classical | Grid solver | PINN | PINN + solver |
+|---|---|---|---|---|
+| 5 island harbours | 1.66 | 0.46 | 0.49 | **0.42** |
+| 10 random | 0.58 | **0.33** | 0.39 | 0.34 |
+| 25 random (A) | 0.71 | 0.25 | 0.27 | **0.24** |
+| 25 random (B) | 0.68 | **0.25** | 0.29 | **0.25** |
+| 25 random (C) | 0.58 | 0.32 | 0.30 | **0.28** |
+| 50 random | 0.63 | 0.26 | 0.26 | **0.24** |
+
+**What the grid solver changed.** Until December 2026 this README said the PINN beat "a
+classical method" two- to three-fold. That was true of the simple method, which treats the
+gauges, the slopes and the currents one after the other. Solving everything together, with the same physics the
+PINN uses, closes the whole gap. So the gain came mostly from **using all the physics
+at once**, not from the neural network as such. What the network adds is a second,
+differently wrong opinion, which is worth 5% on average on top of the solver.
+
+The solver's settings were tuned on ten other gauge layouts, not in these tables
+([`outputs/solver_tuning.md`](outputs/solver_tuning.md), made by `tools/tune_solver.py`; layout A
+was also looked at while developing it), then frozen. Tuning used the model's true currents on
+those layouts, as the PINN's tuning did on layout A.
 
 Training the PINN again on layout A from two other random starting points gives 0.266 and
 0.263 m/s (first run 0.257): a spread of under 0.01 m/s, so the gap is not luck of the draw.
 
-Sea level away from the gauges: PINN and classical are both at about 0.22 m (Oct-Dec 2025),
+Sea level away from the gauges: with 10 or more gauges every method with physics is at about 0.22 m (Oct-Dec 2025),
 which is the floor set by weather (storm surge) that no tidal method can predict. The
 data-only network, with no physics, fits the gauges but is 1.6-1.9 m wrong in between:
 **the physics is what turns a few gauges into a map**.
@@ -139,9 +174,10 @@ PINN reaches about 75-85% of the true spring-tide peak (99th-percentile speed) i
 Russel and the Alderney Race, about 70% in the Big Russel and 60-70% in the Swinge; the
 largest errors are around Alderney and where the eastern edge of the map cuts through the
 Alderney Race ([error maps](outputs/figures/random-25-s0_error_maps.png)). With only
-the five harbour gauges, the classical method has to extrapolate to the edges of the map and
+the five harbour gauges, the simple classical method has to extrapolate to the edges of the map and
 overshoots wildly (worse than predicting no current); the PINN stays sensible, but mainly by
-predicting gentle currents where it has no information (30-60% of the true peaks). Full tables:
+predicting gentle currents where it has no information (30-60% of the true peaks). The grid solver gets
+channel peaks closer to right on every layout. Full tables:
 [`outputs/results.md`](outputs/results.md), [`outputs/results_2026.md`](outputs/results_2026.md);
 per-layout maps, error maps, Big Russel time series and training curves in
 [`outputs/figures/`](outputs/figures/).
@@ -192,22 +228,28 @@ has nothing from April to October 2025) were used as the *only* inputs, by
 [`11_real_gauges_experiment.py`](11_real_gauges_experiment.py) (currents still scored against
 the model; test period Oct-Dec 2025; no current at all scores 0.83 m/s here):
 
-| Inputs | Classical: currents | **PINN: currents** | Classical: sea level | **PINN: sea level** |
-|---|---|---|---|---|
-| 3 gauges, fed model sea level (control) | 11.5 m/s | **0.59 m/s** | 3.60 m | **0.44 m** |
-| 3 gauges, fed their **real** records | 11.5 m/s | **0.60 m/s** | 3.52 m | **0.54 m** |
-| real records + a gauge at St Peter Port | 1.73 m/s | **0.55 m/s** | 0.47 m | **0.36 m** |
+| Inputs | Currents: simple classical | Currents: **grid solver** | Currents: PINN | Sea level: simple classical | Sea level: **grid solver** | Sea level: PINN |
+|---|---|---|---|---|---|---|
+| 3 gauges, fed model sea level (control) | 11.5 m/s | **0.46 m/s** | 0.59 m/s | 3.60 m | **0.37 m** | 0.44 m |
+| 3 gauges, fed their **real** records | 11.5 m/s | **0.46 m/s** | 0.60 m/s | 3.52 m | **0.44 m** | 0.54 m |
+| real records + a gauge at St Peter Port | 1.73 m/s | **0.41 m/s** | 0.55 m/s | 0.47 m | **0.30 m** | 0.36 m |
 
-* **Real data works almost as well as model data** (0.60 vs 0.59 m/s), so the method is not
-  relying on the model's own perfectly smooth sea level.
-* With three gauges about 100 km apart, the classical surface is too crude for its slopes to
-  mean anything (far worse than predicting no current); the PINN stays sensible.
-* A public tide gauge at St Peter Port would help (0.59 -> 0.55 m/s).
+* **Real data works almost as well as model data** (currents: 0.46 vs 0.46 m/s for the solver, 0.60 vs
+  0.59 for the PINN), so neither method relies on the model's own perfectly smooth sea level.
+* **Here the grid solver is clearly better than the PINN.** With so few gauges, far apart, the
+  physics has to do nearly all the work, and solving it directly does that better.
+* With three gauges about 100 km apart, the simple classical surface is too crude for its slopes
+  to mean anything (far worse than predicting no current).
+* A public tide gauge at St Peter Port would help both (0.46 -> 0.41 and 0.60 -> 0.55 m/s).
 
-**Predicting a real gauge it never saw.** Trained on two real gauges, predicting the third
-one's real record (RMS error, Oct-Dec 2025): Dielette **0.31 m** (classical 1.40 m), St Helier
-**0.85 m** (classical 5.27 m), Cherbourg 1.38 m (classical 1.39 m; it sits at the edge of the
-box, so both are extrapolating).
+**Predicting a real gauge it never saw.** Fitted to two real gauges, predicting the third
+one's real record (RMS error, Oct-Dec 2025):
+
+| Gauge left out | Grid solver | PINN | Simple classical |
+|---|---|---|---|
+| Dielette | **0.31 m** | **0.31 m** | 1.40 m |
+| St Helier | **0.50 m** | 0.85 m | 5.27 m |
+| Cherbourg (edge of the box: extrapolation) | **1.08 m** | 1.38 m | 1.39 m |
 
 ![real gauges as inputs](outputs/figures/real_gauges_experiment.png)
 
@@ -270,10 +312,23 @@ answer:
   log each decision with its reason ([`outputs/night/night.log`](outputs/night/night.log),
   report: [`outputs/night/REPORT.md`](outputs/night/REPORT.md)); the trained models record
   the exact settings they were trained with.
+* **We looked for a stronger opponent, and it won some.** The README used to compare the PINN with
+  a simple classical method only. The [grid solver](#results) was written to challenge that result, matched the PINN,
+  and is now in every table.
 * **Claims get corrected in public.** Checking the data again showed that the "mass balance
   violated by 50%" in the first version overstated the problem; the [corrected
   explanation](#a-finding-about-the-data) says so.
 * **Limits stated plainly** (below), including where the PINN still fails.
+
+## Use it for your own coast
+
+Any coast on the North-West European Shelf (UK, Ireland, Channel, North Sea, Brittany) needs
+one JSON file with a map box and some harbours, and no code changes:
+**[docs/ADAPT.md](docs/ADAPT.md)**. The worked example is the Pentland Firth in Scotland
+([`regions/pentland_firth.json`](regions/pentland_firth.json)), run with the settings chosen for the
+Channel Islands and **no tuning**: with 25 gauges the grid solver has a current error of 0.45 m/s, against 2.2 for
+the simple method and 0.79 for no current at all. That is a harder place (peaks above 6 m/s), and
+the error is clearly larger than at home, as you would expect.
 
 ## Run it
 
@@ -281,9 +336,9 @@ answer:
 python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
 
-# data (free Copernicus Marine account): see "Data" below
+python 00_download.py              # the ocean-model data (free account; see "Data" below)
 python 01_prepare_data.py          # check + compact the data, overview figure
-python 02_run_baselines.py         # classical methods + gauge-layout map (seconds)
+python 02_run_baselines.py         # simple methods + grid solver (~40 s per layout)
 python 03_train_pinn.py --layout random:25:0              # ~45-60 min on an 8-core laptop CPU
 python 03_train_pinn.py --layout random:25:0 --no-physics # ablation
 python 04_evaluate.py              # outputs/results.md
@@ -309,26 +364,10 @@ laptop going to sleep). `python tools/tune.py` reruns a tuning experiment.
 ### Data
 
 ```bash
-pip install copernicusmarine && copernicusmarine login
+copernicusmarine login             # once; the tool is in requirements.txt
+python 00_download.py --extra      # 2025 + 2026 for the study box, 2025 for the wider box (--print shows the commands)
+python 01_prepare_data.py --data-dir data/wide --fig-dir outputs/wide    # the wider box, for 11_real_gauges_experiment.py
 cd data
-for Y in 2025 2026; do
-  T=$([ $Y = 2025 ] && echo 2025-12-31T23:00:00 || echo 2026-11-30T23:00:00)
-  copernicusmarine subset -i cmems_mod_nws_phy-ssh_anfc_1.5km-2D_PT1H-i -v zos \
-    -x -3.0 -X -2.0 -y 49.2 -Y 49.9 -t $Y-01-01 -T $T -f amm15_sea_level_$Y.nc
-  copernicusmarine subset -i cmems_mod_nws_phy-cur_anfc_1.5km-3D_PT1H-i -v ubar -v vbar \
-    -x -3.0 -X -2.0 -y 49.2 -Y 49.9 -t $Y-01-01 -T $T -f amm15_currents_$Y.nc
-done
-copernicusmarine subset -i cmems_mod_nws_phy_anfc_1.5km_static -v deptho -v mask \
-  -x -3.0 -X -2.0 -y 49.2 -Y 49.9 -f amm15_statics.nc
-# the wider box with the three real gauges (for 11_real_gauges_experiment.py)
-mkdir -p wide && cd wide
-copernicusmarine subset -i cmems_mod_nws_phy-ssh_anfc_1.5km-2D_PT1H-i -v zos \
-  -x -3.0 -X -1.5 -y 49.1 -Y 49.9 -t 2025-01-01 -T 2025-12-31T23:00:00 -f amm15_sea_level_2025.nc
-copernicusmarine subset -i cmems_mod_nws_phy-cur_anfc_1.5km-3D_PT1H-i -v ubar -v vbar \
-  -x -3.0 -X -1.5 -y 49.1 -Y 49.9 -t 2025-01-01 -T 2025-12-31T23:00:00 -f amm15_currents_2025.nc
-copernicusmarine subset -i cmems_mod_nws_phy_anfc_1.5km_static -v deptho -v mask \
-  -x -3.0 -X -1.5 -y 49.1 -Y 49.9 -f amm15_statics.nc
-cd ../.. && python 01_prepare_data.py --data-dir data/wide --fig-dir outputs/wide && cd data
 # model sea level at the two real gauges (for 08_check_real_gauges.py)
 mkdir -p real_gauges && cd real_gauges
 copernicusmarine subset -i cmems_mod_nws_phy-ssh_anfc_1.5km-2D_PT1H-i -v zos -x -2.25 -X -2.0 \
@@ -349,14 +388,16 @@ copernicusmarine subset -i cmems_mod_nws_phy-ssh_anfc_1.5km-2D_PT1H-i -v zos -x 
 * The uncertainty estimate is over-confident by a factor of about 2.3 (above), and the
   gauge-placement rule did not beat random sites.
 * PINNs are hard to train (Krishnapriyan et al. 2021) and easy to oversell against weak
-  baselines (McGreivy & Hakim 2024): hence a physics-based classical baseline that gets its
-  best variant chosen on the test set, a frozen tuning protocol, and a whole held-out year.
+  baselines (McGreivy & Hakim 2024). It happened here: against the simple method the PINN looked
+  2-3 times better, against the grid solver it is about level.
 
 ## Layout
 
 ```
 tidepinn/        library: data, geometry, harmonics, baselines, model, physics, train, metrics
-01..11_*.py      the pipeline, in order (10: uncertainty and gauge placement, 11: real gauges)
+regions/         one JSON file per study region (docs/ADAPT.md)
+tidepinn/inverse.py  the grid solver; tools/tune_solver.py: how its settings were chosen
+00..11_*.py      the pipeline, in order (10: uncertainty and gauge placement, 11: real gauges)
 run_all.sh       the full experiment
 tools/tune.py    the tuning experiments (log: outputs/tuning_log.jsonl, table: outputs/tuning.md)
 tools/night_run.py  the overnight experiment runner (pre-registered rules, resumable); run_night.sh starts it
@@ -369,6 +410,7 @@ outputs/         metrics (JSON), results tables and figures
 
 ## References
 
+* Egbert & Erofeeva (2002), Efficient inverse modeling of barotropic ocean tides, J. Atmos. Oceanic Technol. 19, 183-204.
 * Raissi, Perdikaris & Karniadakis (2019), Physics-informed neural networks, J. Comput. Phys.
 * Wang, Teng & Perdikaris (2021), Understanding and mitigating gradient flow pathologies in PINNs, SIAM J. Sci. Comput.
 * Krishnapriyan et al. (2021), Characterizing possible failure modes in PINNs, NeurIPS.

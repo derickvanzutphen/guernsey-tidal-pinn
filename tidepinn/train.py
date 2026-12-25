@@ -426,7 +426,9 @@ def train(td: TideData, cfg: TrainConfig, ckpt_path: str | Path, verbose: bool =
 
 def load_model(ckpt_path: str | Path) -> tuple[HarmonicField, dict]:
     ck = torch.load(ckpt_path, map_location="cpu", weights_only=True)
-    cfg = TrainConfig(**ck["config"])
+    # settings added after a checkpoint was written were off when it was trained,
+    # whatever their default is today
+    cfg = TrainConfig(**{"fourier_sigma2": 0.0, **ck["config"]})
     model = build_model(cfg)
     model.load_state_dict(ck["state_dict"])
     model.eval()

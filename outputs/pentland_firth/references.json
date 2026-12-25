@@ -1,0 +1,51 @@
+{
+  "harmonic oracle (fitted to TRUE currents; upper bound)": {
+    "h_rmse_ungauged_m": 0.26399371871925026,
+    "u_rmse_ms": 0.10407251329428062,
+    "v_rmse_ms": 0.08406939883908963,
+    "vector_rmse_ms": 0.13378621694537202,
+    "speed_rmse_ms": 0.11430617194490095,
+    "relative_vector_error": 0.1701426052775855,
+    "sites": {
+      "Inner Sound (Stroma)": {
+        "peak_speed_true_ms": 2.801326380005059,
+        "peak_speed_pred_ms": 2.8247366977292674,
+        "mean_cubed_speed_error_pct": -1.4616777344246386
+      },
+      "Pentland Firth (Stroma-Swona)": {
+        "peak_speed_true_ms": 5.018842913273448,
+        "peak_speed_pred_ms": 5.103654866265472,
+        "mean_cubed_speed_error_pct": -1.2011390169346323
+      },
+      "Hoy Sound": {
+        "peak_speed_true_ms": 1.361439702671403,
+        "peak_speed_pred_ms": 1.4295980287073842,
+        "mean_cubed_speed_error_pct": -0.6322789577349784
+      }
+    }
+  },
+  "no current (u = v = 0)": {
+    "u_rmse_ms": 0.6566791323939969,
+    "v_rmse_ms": 0.43251443286558083,
+    "vector_rmse_ms": 0.7863181401689571,
+    "speed_rmse_ms": 0.7863181401689571,
+    "relative_vector_error": 1.0,
+    "sites": {
+      "Inner Sound (Stroma)": {
+        "peak_speed_true_ms": 2.801326380005059,
+        "peak_speed_pred_ms": 0.0,
+        "mean_cubed_speed_error_pct": -100.00000000000001
+      },
+      "Pentland Firth (Stroma-Swona)": {
+        "peak_speed_true_ms": 5.018842913273448,
+        "peak_speed_pred_ms": 0.0,
+        "mean_cubed_speed_error_pct": -100.0
+      },
+      "Hoy Sound": {
+        "peak_speed_true_ms": 1.361439702671403,
+        "peak_speed_pred_ms": 0.0,
+        "mean_cubed_speed_error_pct": -100.0
+      }
+    }
+  }
+}

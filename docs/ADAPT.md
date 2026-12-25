@@ -46,7 +46,8 @@ grid solver gives you a current map in under a minute, before you train anything
 ## 3. What to expect
 
 The settings (physics weights, sea-bed friction) were tuned around the Channel Islands, where the
-tide is large and the water about 50 m deep. They are a starting point, not a guarantee. Always
+tide is large and the water about 50 m deep. They are a starting point, not a guarantee. On the Pentland Firth, untuned,
+the grid solver scores 0.45 m/s with 25 gauges (no current at all: 0.79). Always
 look at the score in `outputs/<region>/results.md` before trusting a map, and compare it
 with the "no current at all" reference line.
 

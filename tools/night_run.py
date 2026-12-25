@@ -52,6 +52,8 @@ def sfx() -> str:
 # Pre-registered plan and decision rules
 # ----------------------------------------------------------------------------------
 TUNE_LAYOUT = "random:25:0"
+LESSONS = {"drag": 0.0035, "mass_group": 4, "w_mass": 3e-5, "w_smooth_h": 100.0, "w_smooth_uv": 0.3,
+           "w_amp": 0.1, "w_data": 10.0}
 ROUNDS = {
     # Round 2 (Dec 2026): techniques from the PINN literature. Its starting point had a
     # single Fourier scale (fourier_sigma2 = 0, the default at the time).
@@ -64,19 +66,24 @@ ROUNDS = {
               "balance": {"balance": "gradnorm"},
               "multiscale": {"fourier_sigma2": 5.0},
           }},
-    # Round 3: the remaining error is systematic (averaging 3 seeds: 0.261 vs 0.257-0.266
-    # alone) and largest around Alderney and where the box edge cuts the Alderney Race.
+    # Round 3: lessons from the grid solver (tidepinn/inverse.py), which solves the same
+    # problem in seconds and so could be tuned on ten other gauge layouts. Its weights are
+    # translated to the PINN's loss (whose momentum weight is 0.1 instead of 1).
     "3": {"dir": "night3", "base": {}, "log_prefix": "round 3: ", "log_kw": {"fourier_sigma2": 5.0},
           "noise": 0.009,     # m/s: spread of three network seeds (0.257-0.266)
           "stages": ["tune", "final"],
           "candidates": {
-              # physics on the wider box (same gauges, same scoring): the open edge of the
-              # computation moves away from the Alderney Race; same point density per km2
+              # more friction, and water conserved on average over small blocks, not at single points
+              "solver_physics": {"drag": 0.0035, "mass_group": 4, "w_mass": 3e-5},
+              # smooth sea level; mean flow and shallow-water constituents held near zero
+              "solver_smoothness": {"w_smooth_h": 100.0, "w_smooth_uv": 0.3, "w_amp": 0.1},
+              "trust_gauges": {"w_data": 10.0},
+              "all_lessons": dict(LESSONS),
+              # the same, starting from the belief that the grid solver is roughly right
+              "lessons_plus_solver": {**LESSONS, "w_prior": 0.1},
+              # physics on the wider box: the open edge moves away from the Alderney Race
               "wide_physics": {"physics_region": "wide", "n_colloc": 3000},
-              "learn_drag": {"learn_drag": True},          # bottom friction learned, not assumed
               "longer": {"steps": 12000},                  # physics loss still falling at 6,000
-              "finer_scale": {"fourier_sigma2": 10.0},     # an even finer second scale
-              "more_points": {"n_colloc": 4096},           # less noisy physics gradient
           }},
 }
 CURRENT_ROUND = "3"
