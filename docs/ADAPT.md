@@ -34,6 +34,7 @@ python 01_prepare_data.py
 python 02_run_baselines.py --layouts harbours random:25:0    # simple methods + grid solver: about a minute
 python 03_train_pinn.py --layout random:25:0                 # the PINN: about an hour on a laptop CPU
 python 04_evaluate.py
+python tools/fetch_coastline.py                              # a real coastline for the maps (OpenStreetMap)
 python 05_make_figures.py --layout random:25:0
 ```
 

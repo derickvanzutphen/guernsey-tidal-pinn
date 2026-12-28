@@ -17,7 +17,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from tidepinn import data, experiment
+from tidepinn import coast, data, experiment
 from tidepinn.geometry import Domain, gauge_layout
 
 DEFAULT_LAYOUTS = ["harbours", "random:10:0", "random:25:0", "random:25:1", "random:25:2", "random:50:0"]
@@ -37,11 +37,12 @@ def layout_figure(td, specs, path):
     for ax, spec in zip(axes.flat, specs):
         g, _ = gauge_layout(td, spec)
         far = np.hypot(x[:, None] - x[g][None], y[:, None] - y[g][None]).min(axis=1).max()
-        ax.pcolormesh(td.lon, td.lat, np.where(td.ocean, np.nan, 1.0), cmap="Greys", vmin=0, vmax=1.5, shading="auto")
-        ax.plot(lon[g], lat[g], "^", color="#d62728", mec="k", ms=7)
+        if not coast.outlines():
+            ax.pcolormesh(td.lon, td.lat, np.where(td.ocean, np.nan, 1.0), cmap="Greys", vmin=0, vmax=1.5, shading="auto")
+        coast.draw(ax, td.lon, td.lat, land="#c8c2b4")
+        ax.plot(lon[g], lat[g], "^", color="#d62728", mec="k", ms=7, zorder=3)
         ax.set_title(f"{spec}: {len(g)} gauges\nfarthest sea cell {far:.0f} km from a gauge", fontsize=10)
         ax.set_aspect(1 / np.cos(np.deg2rad(td.lat.mean())))
-        ax.set_xlim(td.lon[0], td.lon[-1]); ax.set_ylim(td.lat[0], td.lat[-1])
     fig.suptitle("Gauge layouts ('harbours' = realistic island harbours; random = statistical test)")
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=110)

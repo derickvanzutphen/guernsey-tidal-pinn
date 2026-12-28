@@ -19,7 +19,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
-from tidepinn import data, experiment, harmonics
+from tidepinn import coast, data, experiment, harmonics
 from tidepinn.constants import CURRENT_SITES
 from tidepinn.region import REGION
 from tidepinn.geometry import gauge_layout, nearest_ocean_cell
@@ -30,6 +30,12 @@ def to_grid(td, vals):
     g = np.full(td.ocean.shape, np.nan)
     g[td.rows, td.cols] = vals
     return g
+
+
+def sea(td, vals):
+    """Like to_grid, but runs the colours up to the real coast where there is one to draw."""
+    g = to_grid(td, vals)
+    return coast.fill_land(g) if coast.outlines() else g
 
 
 def main():
@@ -55,6 +61,7 @@ def main():
     methods["PINN"] = experiment.pinn_coefs(model, td)
     preds = {k: experiment.coef_predictions(c, t_test, om) for k, c in methods.items()}
     ut, vt = td.u[test], td.v[test]
+    shading = "gouraud" if coast.outlines() else "auto"      # smooth sea only where the land is drawn on top
     aspect = 1 / np.cos(np.deg2rad(td.lat.mean()))
 
     # 1. maps at the moment of strongest flow in the test period
@@ -66,12 +73,13 @@ def main():
     LON, LAT = np.meshgrid(td.lon, td.lat)
     s = 3
     for ax, (title, u, v) in zip(axes, panels):
-        pcm = ax.pcolormesh(td.lon, td.lat, to_grid(td, np.hypot(u, v)), cmap="viridis",
-                            vmin=0, vmax=vmax, shading="auto")
+        pcm = ax.pcolormesh(td.lon, td.lat, sea(td, np.hypot(u, v)), cmap="viridis",
+                            vmin=0, vmax=vmax, shading=shading)
         ax.quiver(LON[::s, ::s], LAT[::s, ::s], to_grid(td, u)[::s, ::s], to_grid(td, v)[::s, ::s],
                   color="w", scale=40, width=0.003)
-        ax.plot(glon, glat, "r^", ms=5, mec="k")
+        ax.plot(glon, glat, "r^", ms=5, mec="k", zorder=3)
         ax.set_facecolor("#c8c2b4"); ax.set_title(title); ax.set_aspect(aspect)
+        coast.draw(ax, td.lon, td.lat)
     fig.colorbar(pcm, ax=axes, shrink=0.8, label="current speed (m/s)")
     fig.suptitle(f"Depth-averaged current at {when} UTC (test period). Red triangles: {len(gauges)} tide "
                  "gauges. No method saw any current data.")
@@ -82,9 +90,10 @@ def main():
     fig, axes = plt.subplots(1, 2, figsize=(12, 6), constrained_layout=True)
     for ax, (name, p) in zip(axes, preds.items()):
         err = np.sqrt(np.mean((p[1] - ut) ** 2 + (p[2] - vt) ** 2, axis=0))
-        pcm = ax.pcolormesh(td.lon, td.lat, to_grid(td, err), cmap="magma", vmin=0, vmax=1.5, shading="auto")
-        ax.plot(glon, glat, "c^", ms=5, mec="k")
+        pcm = ax.pcolormesh(td.lon, td.lat, sea(td, err), cmap="magma", vmin=0, vmax=1.5, shading=shading)
+        ax.plot(glon, glat, "c^", ms=5, mec="k", zorder=3)
         ax.set_facecolor("#c8c2b4"); ax.set_aspect(aspect)
+        coast.draw(ax, td.lon, td.lat)
         ax.set_title(f"{name}: RMS current error (mean {err.mean():.2f} m/s)")
     fig.colorbar(pcm, ax=axes, shrink=0.8, label="m/s")
     fig.savefig(fig_dir / f"{tag}_error_maps.png", dpi=120)

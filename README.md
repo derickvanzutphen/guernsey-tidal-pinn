@@ -1,33 +1,47 @@
-# Tidal currents around Guernsey from tide gauges alone
+<div align="center">
+
+# Mapping Guernsey's tidal currents from tide gauges alone
+
+A physics-informed neural network that works out how fast the sea is moving,<br>from nothing but how high it is at a few points.
 
 [![tests](https://github.com/derickvanzutphen/guernsey-tidal-pinn/actions/workflows/tests.yml/badge.svg)](https://github.com/derickvanzutphen/guernsey-tidal-pinn/actions/workflows/tests.yml)
+![Python 3.12](https://img.shields.io/badge/python-3.12-1f639a)
+![PyTorch](https://img.shields.io/badge/PyTorch-CPU%20only-1f639a)
+[![MIT licence](https://img.shields.io/badge/licence-MIT-1f639a)](LICENSE)
 
-**Can a handful of tide gauges, plus the physics of shallow water, tell us how fast the water
-flows through the Big Russel or the Alderney Race?**
+**[Interactive map](https://derickvanzutphen.github.io/guernsey-tidal-pinn/)** &nbsp;|&nbsp;
+**[Plain-English explanation](docs/EXPLAINED.md)** &nbsp;|&nbsp;
+**[Results](#results)** &nbsp;|&nbsp;
+**[Use it on your own coast](docs/ADAPT.md)**
 
-This project reconstructs depth-averaged tidal currents everywhere in a 72 x 77 km box around
-the Channel Islands from **sea level at a few gauges only**: no method ever sees a current
-measurement. It compares a physics-informed neural network (PINN) with classical methods that
-get the same inputs, on six gauge layouts and on a whole year none of them ever saw.
+<img src="outputs/figures/demo.gif" width="100%" alt="Animated maps of tidal currents around the Channel Islands over a spring tide: the ocean model, the neural network and the grid solver side by side">
 
-* The **PINN** cuts the current error of a simple classical method by a third to two-thirds.
-* A **strong classical method** (the same physics solved directly on a grid, in under a minute) is **level
-  with the PINN**: the PINN is better on three of the six layouts, the solver on the other three. We built the solver to test our
-  own result, and we report it because a neural network should be judged against a strong opponent.
-* The two make *different* mistakes, so **their plain average is the best overall**: a mean error of
-  0.28 m/s, against 0.30 for either one alone.
+</div>
 
-It also works with **real tide-gauge records**, estimates its own error without being shown the
-answers, and can be [pointed at your own coast](docs/ADAPT.md) with one small file.
+Tide gauges sit in every harbour. Current meters are expensive and rare. This project asks whether
+**a handful of tide gauges, plus the physics of shallow water, can tell us how fast the water flows** through
+the Big Russel or the Alderney Race. No method here ever sees a current measurement.
 
-![currents through a spring tide: ocean model vs PINN vs classical grid solver](outputs/figures/demo.gif)
+| Average current error (m/s, lower is better) | Oct-Dec 2025 | All of 2026 |
+|---|---|---|
+| No current at all | 0.81 | 0.83 |
+| Simple classical method | 0.78 | 0.81 |
+| Neural network (PINN) | 0.30 | 0.31 |
+| Classical grid solver | 0.30 | 0.31 |
+| **Average of the network and the solver** | **0.28** | **0.29** |
 
-**[Interactive demo](docs/index.html)**: the same spring tide with flow particles, a layout
-switch and a linked hover readout (open `docs/index.html` in a browser, or see the GitHub
-Pages site). **[How it works, in plain English](docs/EXPLAINED.md)**.
+<sub>Mean over six gauge layouts, from 5 harbours to 50 gauges. Neither period was used for training.</sub>
 
-Built in Guernsey by Derick van Zutphen, directing **Claude Code** (Anthropic's AI coding
-agent), on an ordinary laptop with no GPU: see [How this was built](#how-this-was-built).
+* **The neural network is far better than a simple classical method** on all six layouts.
+* **A strong classical method is level with it.** The grid solver uses the same physics with no neural network and
+  takes under a minute. It was built to test our own result, and it is reported because a neural network should be judged
+  against a tough opponent. The solver does better with few gauges, the network with many.
+* **They make different mistakes, so their plain average is the best overall.**
+* It also works with [real tide-gauge records](#real-tide-gauges-as-inputs) and
+  [estimates its own error](#does-it-know-where-it-is-wrong-model-risk) without seeing the answers.
+
+Built in Guernsey by Derick van Zutphen, directing **Claude Code** (Anthropic's AI coding agent), on an
+ordinary laptop with no GPU: see [how this was built](#how-this-was-built).
 
 ## Why
 
@@ -80,6 +94,9 @@ Every setting was tuned on **one** layout (25 random, A) and scored only on Oct-
 the other five layouts and the year 2026 were never used to choose a setting. All runs,
 including the ones that made things worse, are in [`outputs/tuning.md`](outputs/tuning.md)
 (scripts: [`tools/tune.py`](tools/tune.py), [`tools/night_run.py`](tools/night_run.py)).
+
+<details>
+<summary><b>The three tuning rounds, including what failed</b></summary>
 
 **Round 1** (by hand, one change at a time):
 
@@ -134,6 +151,8 @@ same problem in seconds and so was much easier to study.
 The simplest change won. It improved **five of the six** layouts (10 random 0.38 -> 0.36, 25 A/B/C
 0.26/0.28/0.29 -> 0.24/0.26/0.25, 50 random 0.25 -> 0.22), but the **5 harbours got worse** (0.48 -> 0.51). The rule
 was fixed beforehand, so that stands: with very few gauges, trusting them more is not a free win.
+
+</details>
 
 ## Results
 
@@ -328,7 +347,7 @@ answer:
   the equations; Claude Code's first real-gauge comparison labelled hourly averages at the
   start of the hour instead of the middle (a 30-minute timing error, found because the model
   and the gauges disagreed on timing by more than they should). Both were caught by checks, fixed, and are written down here.
-* **An audit trail.** Every commit is co-authored by Claude in the git history; overnight runs
+* **An audit trail.** Overnight runs
   log each decision with its reason ([`outputs/night/night.log`](outputs/night/night.log),
   reports: [round 2](outputs/night/REPORT.md), [round 3](outputs/night3/REPORT.md)); the trained models record
   the exact settings they were trained with.
@@ -424,7 +443,8 @@ tools/night_run.py  the overnight experiment runner (pre-registered rules, resum
 tidepinn/realgauges.py  real tide gauges: download, hourly averaging, clean-up, use as inputs
 tests/           unit tests (harmonics, interpolation, physics vs finite differences, data loading),
                  run on every push by GitHub Actions
-docs/            interactive demo (index.html) and the plain-English explanation
+docs/            the interactive map (index.html) and the plain-English explanation
+tools/fetch_coastline.py  downloads a real coastline for the maps; tidepinn/coast.py draws it
 outputs/         metrics (JSON), results tables and figures
 ```
 
@@ -449,4 +469,7 @@ outputs/         metrics (JSON), results tables and figures
   (`NWSHELF_ANALYSISFORECAST_PHY_004_013`).
 * Real tide-gauge data: IOC Sea Level Station Monitoring Facility (VLIZ / IOC-UNESCO),
   www.ioc-sealevelmonitoring.org, raw real-time data used as is.
+* Coastline on the maps: © OpenStreetMap contributors, Open Database Licence (ODbL),
+  www.openstreetmap.org/copyright. For drawing only; the methods and scores use the ocean model's own grid.
+* Font on the demo page: Libre Franklin, SIL Open Font Licence (`docs/fonts/OFL.txt`).
 * Code: MIT licence (see `LICENSE`).
