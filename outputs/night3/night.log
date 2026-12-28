@@ -1,0 +1,52 @@
+[2026-12-27 21:56] night run started (round 3); deadline 2026-12-28 10:30:00; 2 runs at a time
+[2026-12-27 21:56] STAGE tune (round 3): one change at a time on layout A, scored on Oct-Dec 2025
+[2026-12-27 21:56]   current settings: current error 0.257 m/s, peak score 0.748
+[2026-12-27 21:56]   start tune/solver_physics (4 threads, ~82 min)
+[2026-12-27 21:56]   start tune/solver_smoothness (4 threads, ~82 min)
+[2026-12-27 23:14]   done  solver_physics in 78 min: current error 0.264 m/s
+[2026-12-27 23:14]   start tune/trust_gauges (4 threads, ~80 min)
+[2026-12-27 23:26]   done  solver_smoothness in 89 min: current error 0.288 m/s
+[2026-12-27 23:26]   start tune/all_lessons (4 threads, ~91 min)
+[2026-12-28 00:32]   done  trust_gauges in 78 min: current error 0.237 m/s
+[2026-12-28 00:32]   start tune/lessons_plus_solver (4 threads, ~80 min)
+[2026-12-28 00:55]   done  all_lessons in 89 min: current error 0.258 m/s
+[2026-12-28 00:55]   start tune/wide_physics (4 threads, ~132 min)
+[2026-12-28 02:03]   done  lessons_plus_solver in 91 min: current error 0.244 m/s
+[2026-12-28 02:03]   start tune/longer (4 threads, ~179 min)
+[2026-12-28 02:46]   done  wide_physics in 112 min: current error 0.275 m/s
+[2026-12-28 03:45]   done  longer in 101 min: current error 0.270 m/s
+[2026-12-28 03:45]   helped: trust_gauges, lessons_plus_solver
+[2026-12-28 03:45]   start tune/combo (8 threads, ~52 min)
+[2026-12-28 04:32]   done  combo in 47 min: current error 0.244 m/s
+[2026-12-28 04:32]   DECISION: trust_gauges {'w_data': 10.0}
+[2026-12-28 04:32] STAGE rerun the six published layouts (+2 seeds) with the chosen settings
+[2026-12-28 04:32]   start final/harbours (4 threads, ~80 min)
+[2026-12-28 04:32]   start final/random-10-s0 (4 threads, ~80 min)
+[2026-12-28 05:50]   done  harbours in 78 min: current error 0.507 m/s
+[2026-12-28 05:50]   start final/random-25-s0 (4 threads, ~80 min)
+[2026-12-28 05:50]   done  random-10-s0 in 78 min: current error 0.359 m/s
+[2026-12-28 05:50]   start final/random-25-s1 (4 threads, ~80 min)
+[2026-12-28 07:08]   done  random-25-s0 in 78 min: current error 0.237 m/s
+[2026-12-28 07:08]   start final/random-25-s2 (4 threads, ~80 min)
+[2026-12-28 07:08]   done  random-25-s1 in 78 min: current error 0.259 m/s
+[2026-12-28 07:08]   start final/random-50-s0 (4 threads, ~80 min)
+[2026-12-28 08:27]   done  random-25-s2 in 78 min: current error 0.247 m/s
+[2026-12-28 08:27]   start final/random-25-s0_seed1 (4 threads, ~80 min)
+[2026-12-28 08:27]   done  random-50-s0 in 79 min: current error 0.219 m/s
+[2026-12-28 08:27]   start final/random-25-s0_seed2 (4 threads, ~80 min)
+[2026-12-28 09:46]   done  random-25-s0_seed1 in 79 min: current error 0.234 m/s
+[2026-12-28 09:46]   done  random-25-s0_seed2 in 79 min: current error 0.241 m/s
+[2026-12-28 09:46]   installed the new models into outputs/<layout>/
+[2026-12-28 09:46] REPORT: tables, figures, demo
+[2026-12-28 09:48]   04_evaluate.py: ok
+[2026-12-28 09:49]   06_test_next_year.py: ok
+[2026-12-28 09:49]   05_make_figures.py --layout harbours: ok
+[2026-12-28 09:50]   05_make_figures.py --layout random:10:0: ok
+[2026-12-28 09:50]   05_make_figures.py --layout random:25:0: ok
+[2026-12-28 09:50]   05_make_figures.py --layout random:25:1: ok
+[2026-12-28 09:50]   05_make_figures.py --layout random:25:2: ok
+[2026-12-28 09:50]   05_make_figures.py --layout random:50:0: ok
+[2026-12-28 09:50]   07_summary_figure.py: ok
+[2026-12-28 09:50]   09_make_demo.py: ok
+[2026-12-28 09:50]   wrote outputs/night3/REPORT.md
+[2026-12-28 09:50] night run finished

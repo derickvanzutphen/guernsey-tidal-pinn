@@ -1,0 +1,17 @@
+{
+  "stage": "tune",
+  "name": "solver_physics",
+  "dir": "outputs/night3/tune/solver_physics",
+  "config": {
+    "drag": 0.0035,
+    "mass_group": 4,
+    "w_mass": 3e-05,
+    "layout": "random:25:0",
+    "region": "channel",
+    "gauge_data": "model",
+    "seed": 0,
+    "log_every": 500,
+    "threads": 4
+  },
+  "heldout_from": null
+}

@@ -1,0 +1,57 @@
+{
+  "job": {
+    "stage": "tune",
+    "name": "combo",
+    "dir": "outputs/night3/tune/combo",
+    "config": {
+      "w_data": 10.0,
+      "drag": 0.0035,
+      "mass_group": 4,
+      "w_mass": 3e-05,
+      "w_smooth_h": 100.0,
+      "w_smooth_uv": 0.3,
+      "w_amp": 0.1,
+      "w_prior": 0.1,
+      "layout": "random:25:0",
+      "region": "channel",
+      "gauge_data": "model",
+      "seed": 0,
+      "log_every": 500,
+      "threads": 8
+    },
+    "heldout_from": null
+  },
+  "minutes": 46.86767783164978,
+  "metrics": {
+    "h_rmse_ungauged_m": 0.2180906714051921,
+    "h_rmse_at_gauges_m": 0.21654873286191162,
+    "u_rmse_ms": 0.16441040108536292,
+    "v_rmse_ms": 0.18047955816932035,
+    "vector_rmse_ms": 0.24413858953889897,
+    "speed_rmse_ms": 0.17838771619638308,
+    "relative_vector_error": 0.3004396525909328,
+    "sites": {
+      "Little Russel": {
+        "peak_speed_true_ms": 1.8393659455607225,
+        "peak_speed_pred_ms": 1.5269461071891741,
+        "mean_cubed_speed_error_pct": -36.914259375045404
+      },
+      "Big Russel": {
+        "peak_speed_true_ms": 2.3669545035835164,
+        "peak_speed_pred_ms": 1.6434630388112508,
+        "mean_cubed_speed_error_pct": -68.13313984149245
+      },
+      "Alderney Race": {
+        "peak_speed_true_ms": 3.4672449317589833,
+        "peak_speed_pred_ms": 2.8309544401318165,
+        "mean_cubed_speed_error_pct": -47.910183042556696
+      },
+      "The Swinge": {
+        "peak_speed_true_ms": 3.3015776763422164,
+        "peak_speed_pred_ms": 2.1957589084773512,
+        "mean_cubed_speed_error_pct": -72.36397264470504
+      }
+    }
+  },
+  "lbfgs": null
+}

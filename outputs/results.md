@@ -8,26 +8,26 @@ Sea-level error is scored on cells without a gauge.
 
 | Gauges | Simple classical | Grid solver | PINN | PINN + grid solver (average) |
 |---|---|---|---|---|
-| harbours | 1.609 | 0.444 | 0.480 | 0.413 |
-| random-10-s0 | 0.564 | 0.319 | 0.376 | 0.331 |
-| random-25-s0 | 0.683 | 0.245 | 0.257 | 0.229 |
-| random-25-s1 | 0.657 | 0.238 | 0.281 | 0.241 |
-| random-25-s2 | 0.559 | 0.308 | 0.285 | 0.269 |
-| random-50-s0 | 0.607 | 0.257 | 0.252 | 0.235 |
+| harbours | 1.609 | 0.444 | 0.507 | 0.417 |
+| random-10-s0 | 0.564 | 0.319 | 0.359 | 0.325 |
+| random-25-s0 | 0.683 | 0.245 | 0.237 | 0.224 |
+| random-25-s1 | 0.657 | 0.238 | 0.259 | 0.233 |
+| random-25-s2 | 0.559 | 0.308 | 0.247 | 0.256 |
+| random-50-s0 | 0.607 | 0.257 | 0.219 | 0.222 |
 
 ## Sea level: error in m
 
 | Gauges | Simple classical | Grid solver | PINN | PINN + grid solver (average) | Data-only network |
 |---|---|---|---|---|---|
-| harbours | 0.312 | 0.266 | 0.284 | 0.261 | 1.919 |
-| random-10-s0 | 0.228 | 0.224 | 0.225 | 0.224 | 1.835 |
+| harbours | 0.312 | 0.266 | 0.298 | 0.264 | 1.919 |
+| random-10-s0 | 0.228 | 0.224 | 0.223 | 0.223 | 1.835 |
 | random-25-s0 | 0.218 | 0.218 | 0.217 | 0.217 | 1.747 |
-| random-25-s1 | 0.218 | 0.218 | 0.218 | 0.218 | 1.783 |
-| random-25-s2 | 0.232 | 0.222 | 0.220 | 0.221 | 1.783 |
-| random-50-s0 | 0.223 | 0.218 | 0.218 | 0.218 | 1.601 |
+| random-25-s1 | 0.218 | 0.218 | 0.217 | 0.218 | 1.783 |
+| random-25-s2 | 0.232 | 0.222 | 0.218 | 0.220 | 1.783 |
+| random-50-s0 | 0.223 | 0.218 | 0.217 | 0.217 | 1.601 |
 
 ## Same layout, different random starts for the network
 
 | Gauges | PINN current error for each network seed (m/s) | mean | spread (max-min) |
 |---|---|---|---|
-| random-25-s0 | 0.257, 0.266, 0.263 | 0.262 | 0.009 |
+| random-25-s0 | 0.237, 0.234, 0.241 | 0.238 | 0.008 |

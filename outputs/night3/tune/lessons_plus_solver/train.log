@@ -1,0 +1,15 @@
+[PINN] region=channel layout=random:25:0 gauges=25 gauge_data=model train hours=6552 steps=6000 colloc=2048
+  step      0 total=1.052e+01 gauge_rmse= 186.2 cm  [     0 s]
+  step    500 total=9.735e-02 gauge_rmse=  15.2 cm mass=1.638e+02 mom=1.903e-01 cells=1.647e-02  [   190 s]
+  step   1000 total=7.769e-02 gauge_rmse=  15.2 cm mass=5.094e+01 mom=3.257e-02 cells=3.231e-03  [   653 s]
+  step   1500 total=7.492e-02 gauge_rmse=  15.1 cm mass=3.679e+01 mom=2.063e-02 cells=2.398e-03  [  1119 s]
+  step   2000 total=7.404e-02 gauge_rmse=  15.1 cm mass=2.905e+01 mom=1.852e-02 cells=1.925e-03  [  1570 s]
+  step   2500 total=7.315e-02 gauge_rmse=  15.1 cm mass=2.647e+01 mom=1.328e-02 cells=1.705e-03  [  2047 s]
+  step   3000 total=7.311e-02 gauge_rmse=  15.1 cm mass=2.641e+01 mom=1.445e-02 cells=1.647e-03  [  2527 s]
+  step   3500 total=7.429e-02 gauge_rmse=  15.2 cm mass=2.800e+01 mom=1.871e-02 cells=1.798e-03  [  3005 s]
+  step   4000 total=7.213e-02 gauge_rmse=  15.1 cm mass=2.503e+01 mom=9.030e-03 cells=1.278e-03  [  3488 s]
+  step   4500 total=7.182e-02 gauge_rmse=  15.1 cm mass=2.305e+01 mom=8.138e-03 cells=1.161e-03  [  3969 s]
+  step   5000 total=7.197e-02 gauge_rmse=  15.1 cm mass=2.174e+01 mom=9.605e-03 cells=1.208e-03  [  4448 s]
+  step   5500 total=7.184e-02 gauge_rmse=  15.1 cm mass=3.076e+01 mom=6.997e-03 cells=1.082e-03  [  4928 s]
+  step   5999 total=7.153e-02 gauge_rmse=  15.1 cm mass=2.253e+01 mom=5.959e-03 cells=1.125e-03  [  5407 s]
+saved outputs/night3/tune/lessons_plus_solver/model.pt

@@ -10,13 +10,12 @@ the Channel Islands from **sea level at a few gauges only**: no method ever sees
 measurement. It compares a physics-informed neural network (PINN) with classical methods that
 get the same inputs, on six gauge layouts and on a whole year none of them ever saw.
 
-* The **PINN** cuts the current error of a simple classical method by half to two-thirds.
-* A **strong classical method** (the same physics solved directly on a grid, in under a minute)
-  then turned out to be **as good as the PINN or slightly better** on most layouts. We built it to test our
+* The **PINN** cuts the current error of a simple classical method by a third to two-thirds.
+* A **strong classical method** (the same physics solved directly on a grid, in under a minute) is **level
+  with the PINN**: the PINN is better on three of the six layouts, the solver on the other three. We built the solver to test our
   own result, and we report it because a neural network should be judged against a strong opponent.
-* The two make *different* mistakes, so **their plain average is the best overall**: lower error than either
-  alone on four of the six layouts, and the lowest mean error (0.29 m/s, against 0.30 for the solver and
-  0.32 for the PINN).
+* The two make *different* mistakes, so **their plain average is the best overall**: a mean error of
+  0.28 m/s, against 0.30 for either one alone.
 
 It also works with **real tide-gauge records**, estimates its own error without being shown the
 answers, and can be [pointed at your own coast](docs/ADAPT.md) with one small file.
@@ -78,7 +77,7 @@ Design choices worth knowing:
 ### How the settings were chosen
 
 Every setting was tuned on **one** layout (25 random, A) and scored only on Oct-Dec 2025;
-the other five layouts and the year 2026 were never looked at while tuning. All sixteen runs,
+the other five layouts and the year 2026 were never used to choose a setting. All runs,
 including the ones that made things worse, are in [`outputs/tuning.md`](outputs/tuning.md)
 (scripts: [`tools/tune.py`](tools/tune.py), [`tools/night_run.py`](tools/night_run.py)).
 
@@ -118,6 +117,24 @@ Multi-scale features then improved **all six** layouts again, including the five
 for tuning (table below; previous settings: harbours 0.51, 10 random 0.41, 25 A/B/C
 0.29/0.31/0.31, 50 random 0.28).
 
+**Round 3** (overnight, same kind of rule, noise 0.009 m/s): ideas from the [grid solver](#results), which solves the
+same problem in seconds and so was much easier to study.
+
+| Change | Current error, layout A (m/s) | Verdict |
+|---|---|---|
+| (round 2 settings) | 0.257 | reference |
+| **Trust the gauges 10x more** | **0.237** | **chosen** |
+| All of the solver's lessons + pulled towards the solver's answer | 0.244 | helps |
+| The solver's lessons together (friction, block-averaged mass, smoothness, gauges) | 0.258 | no change |
+| The solver's friction + block-averaged mass balance | 0.264 | no |
+| Twice as many steps (12,000) | 0.270 | worse |
+| Physics on a wider map | 0.275 | worse |
+| The solver's smoothness terms | 0.288 | worse |
+
+The simplest change won. It improved **five of the six** layouts (10 random 0.38 -> 0.36, 25 A/B/C
+0.26/0.28/0.29 -> 0.24/0.26/0.25, 50 random 0.25 -> 0.22), but the **5 harbours got worse** (0.48 -> 0.51). The rule
+was fixed beforehand, so that stands: with very few gauges, trusting them more is not a free win.
+
 ## Results
 
 ![summary](outputs/figures/summary.png)
@@ -129,38 +146,39 @@ Test period Oct-Dec 2025 (the lowest error of each row in bold):
 
 | Gauges | Simple classical | Grid solver | PINN | PINN + solver |
 |---|---|---|---|---|
-| 5 island harbours | 1.61 | 0.44 | 0.48 | **0.41** |
-| 10 random | 0.56 | **0.32** | 0.38 | 0.33 |
-| 25 random (A, PINN tuning layout) | 0.68 | 0.25 | 0.26 | **0.23** |
-| 25 random (B) | 0.66 | **0.24** | 0.28 | **0.24** |
-| 25 random (C) | 0.56 | 0.31 | 0.29 | **0.27** |
-| 50 random | 0.61 | 0.26 | 0.25 | **0.24** |
+| 5 island harbours | 1.61 | 0.44 | 0.51 | **0.42** |
+| 10 random | 0.56 | **0.32** | 0.36 | 0.33 |
+| 25 random (A, PINN tuning layout) | 0.68 | 0.25 | 0.24 | **0.22** |
+| 25 random (B) | 0.66 | 0.24 | 0.26 | **0.23** |
+| 25 random (C) | 0.56 | 0.31 | **0.25** | 0.26 |
+| 50 random | 0.61 | 0.26 | **0.22** | **0.22** |
 
 The whole of 2026, a year no method saw:
 
 | Gauges | Simple classical | Grid solver | PINN | PINN + solver |
 |---|---|---|---|---|
-| 5 island harbours | 1.66 | 0.46 | 0.49 | **0.42** |
-| 10 random | 0.58 | **0.33** | 0.39 | 0.34 |
-| 25 random (A) | 0.71 | 0.25 | 0.27 | **0.24** |
-| 25 random (B) | 0.68 | **0.25** | 0.29 | **0.25** |
-| 25 random (C) | 0.58 | 0.32 | 0.30 | **0.28** |
-| 50 random | 0.63 | 0.26 | 0.26 | **0.24** |
+| 5 island harbours | 1.66 | 0.46 | 0.52 | **0.43** |
+| 10 random | 0.58 | **0.33** | 0.37 | **0.33** |
+| 25 random (A) | 0.71 | 0.25 | 0.25 | **0.23** |
+| 25 random (B) | 0.68 | 0.25 | 0.27 | **0.24** |
+| 25 random (C) | 0.58 | 0.32 | **0.26** | **0.26** |
+| 50 random | 0.63 | 0.26 | **0.23** | **0.23** |
 
 **What the grid solver changed.** Until December 2026 this README said the PINN beat "a
 classical method" two- to three-fold. That was true of the simple method, which treats the
 gauges, the slopes and the currents one after the other. Solving everything together, with the same physics the
-PINN uses, closes the whole gap. So the gain came mostly from **using all the physics
+PINN uses, closes the gap. So the gain came mostly from **using all the physics
 at once**, not from the neural network as such. What the network adds is a second,
-differently wrong opinion, which is worth 5% on average on top of the solver.
+differently wrong opinion, which is worth 7% on average on top of the solver, and an edge where
+there are many gauges (the solver is better with few).
 
 The solver's settings were tuned on ten other gauge layouts, not in these tables
 ([`outputs/solver_tuning.md`](outputs/solver_tuning.md), made by `tools/tune_solver.py`; layout A
 was also looked at while developing it), then frozen. Tuning used the model's true currents on
 those layouts, as the PINN's tuning did on layout A.
 
-Training the PINN again on layout A from two other random starting points gives 0.266 and
-0.263 m/s (first run 0.257): a spread of under 0.01 m/s, so the gap is not luck of the draw.
+Training the PINN again on layout A from two other random starting points gives 0.234 and
+0.241 m/s (first run 0.237): a spread of under 0.01 m/s, so the gain over round 2 is not luck of the draw.
 
 Sea level away from the gauges: with 10 or more gauges every method with physics is at about 0.22 m (Oct-Dec 2025),
 which is the floor set by weather (storm surge) that no tidal method can predict. The
@@ -171,12 +189,12 @@ data-only network, with no physics, fits the gauges but is 1.6-1.9 m wrong in be
 
 **What it still gets wrong.** Peak speeds in the channels are too low. With 25+ gauges the
 PINN reaches about 75-85% of the true spring-tide peak (99th-percentile speed) in the Little
-Russel and the Alderney Race, about 70% in the Big Russel and 60-70% in the Swinge; the
+Russel and the Alderney Race, and 65-77% in the Big Russel and the Swinge; the
 largest errors are around Alderney and where the eastern edge of the map cuts through the
 Alderney Race ([error maps](outputs/figures/random-25-s0_error_maps.png)). With only
 the five harbour gauges, the simple classical method has to extrapolate to the edges of the map and
 overshoots wildly (worse than predicting no current); the PINN stays sensible, but mainly by
-predicting gentle currents where it has no information (30-60% of the true peaks). The grid solver gets
+predicting gentle currents where it has no information (40-67% of the true peaks). The grid solver gets
 channel peaks closer to right on every layout. Full tables:
 [`outputs/results.md`](outputs/results.md), [`outputs/results_2026.md`](outputs/results_2026.md);
 per-layout maps, error maps, Big Russel time series and training curves in
@@ -221,6 +239,8 @@ equation would teach. (An earlier version of this README called this a 50% viola
 conservation; measured against the size of the flow terms, that overstated it.)
 
 ## Real tide gauges as inputs
+
+(The PINN runs in this section and the next used the round 2 settings.)
 
 The results above use model sea level at "virtual gauges". In the wider box, three **real**
 tide gauges (St Helier, Dielette, Cherbourg; IOC raw data with gaps: Jersey's free record
@@ -310,7 +330,7 @@ answer:
   and the gauges disagreed on timing by more than they should). Both were caught by checks, fixed, and are written down here.
 * **An audit trail.** Every commit is co-authored by Claude in the git history; overnight runs
   log each decision with its reason ([`outputs/night/night.log`](outputs/night/night.log),
-  report: [`outputs/night/REPORT.md`](outputs/night/REPORT.md)); the trained models record
+  reports: [round 2](outputs/night/REPORT.md), [round 3](outputs/night3/REPORT.md)); the trained models record
   the exact settings they were trained with.
 * **We looked for a stronger opponent, and it won some.** The README used to compare the PINN with
   a simple classical method only. The [grid solver](#results) was written to challenge that result, matched the PINN,
@@ -389,7 +409,7 @@ copernicusmarine subset -i cmems_mod_nws_phy-ssh_anfc_1.5km-2D_PT1H-i -v zos -x 
   gauge-placement rule did not beat random sites.
 * PINNs are hard to train (Krishnapriyan et al. 2021) and easy to oversell against weak
   baselines (McGreivy & Hakim 2024). It happened here: against the simple method the PINN looked
-  2-3 times better, against the grid solver it is about level.
+  2-3 times better; against the grid solver it is level.
 
 ## Layout
 

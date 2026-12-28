@@ -1,0 +1,15 @@
+{
+  "stage": "final",
+  "name": "harbours",
+  "dir": "outputs/night3/final/harbours",
+  "config": {
+    "w_data": 10.0,
+    "layout": "harbours",
+    "region": "channel",
+    "gauge_data": "model",
+    "seed": 0,
+    "log_every": 500,
+    "threads": 4
+  },
+  "heldout_from": null
+}

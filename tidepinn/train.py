@@ -42,7 +42,7 @@ class TrainConfig:
     lr_final_frac: float = 0.02
     n_colloc: int = 2048
     n_coast: int = 1024
-    w_data: float = 1.0
+    w_data: float = 10.0             # tuning round 3: 1 -> 10 took layout A from 0.257 to 0.237 m/s
     # Weights tuned on layout random:25:0 only (see tools/tune.py, outputs/tuning.md).
     # Mass is weighted very lightly on purpose: in the AMM15 truth (re-gridded from the
     # model's native rotated grid) inflow and outflow nearly cancel, so their ~8% error

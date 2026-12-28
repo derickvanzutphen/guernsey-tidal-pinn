@@ -176,6 +176,10 @@ at all. **The physics is what turns 25 numbers into a map.**
   0.293 -> 0.257 m/s, and it then improved all five layouts it was never tuned
   on. Two of the techniques did nothing and one made it worse; that's written
   down too.
+* **Round 3: the simplest idea won.** The grid solver suggested seven changes to try.
+  Most did nothing or hurt. Telling the network to trust the gauges ten times more
+  took layout A from 0.257 to 0.237 m/s, and helped four of the five other layouts too. It made the
+  five-harbour case slightly worse (0.48 -> 0.51), and that is reported as well.
 * **A bug in the first version.** The first (DeepSeek-written) version left the
   sea-bed slope out of the mass equation. A unit test now checks the physics code
   against an independent finite-difference calculation.
@@ -188,20 +192,20 @@ reach 2-3.5 m/s, and guessing "no current at all" scores about 0.81 m/s.
 
 | Gauges | Simple classical | Grid solver | PINN | PINN + solver averaged |
 |---|---|---|---|---|
-| 5 island harbours (the realistic case) | 1.61 | 0.44 | 0.48 | **0.41** |
-| 10 random | 0.56 | **0.32** | 0.38 | 0.33 |
-| 25 random (three sets) | 0.56-0.68 | 0.24-0.31 | 0.26-0.29 | **0.23-0.27** |
-| 50 random | 0.61 | 0.26 | 0.25 | **0.24** |
+| 5 island harbours (the realistic case) | 1.61 | 0.44 | 0.51 | **0.42** |
+| 10 random | 0.56 | **0.32** | 0.36 | 0.33 |
+| 25 random (three sets) | 0.56-0.68 | 0.24-0.31 | 0.24-0.26 | **0.22-0.26** |
+| 50 random | 0.61 | 0.26 | **0.22** | **0.22** |
 
 * **The PINN easily beats the simple method.** With five harbours the simple method
   falls apart (worse than guessing zero), because it has to guess the edges of the map
   from five points clustered in the middle.
-* **The grid solver is as good as the PINN, or slightly better, and takes under a
-  minute instead of an hour.** That is an uncomfortable result for a PINN project,
+* **The grid solver is as good as the PINN overall (better with few gauges, worse with
+  many), and takes under a minute instead of over an hour.** That is an uncomfortable result for a PINN project,
   and the most important one. It means the win over the simple method came from
   using all the physics at once, not from the neural network as such.
 * **Averaging the two is best overall.** They make different mistakes, which
-  partly cancel: about 5% better than the solver alone, 11% better than the PINN alone.
+  partly cancel: about 7-8% better on average than either one alone.
 * On **2026**, a year no method saw, the results are almost identical. The
   model hasn't just memorised 2025.
 * Training the network again from two other random starting points changes the
@@ -240,7 +244,7 @@ and it's reported as one.
 
 * **Peak speeds in the narrow channels are still too low.** With 25 or more
   gauges, the PINN gets about 75-85% of the true peak speed in the Little Russel
-  and the Alderney Race, about 70% in the Big Russel and 60-70% in the Swinge
+  and the Alderney Race, and 65-77% in the Big Russel and the Swinge
   (much less with only the five harbour gauges). Before tuning it got almost
   nothing in the Little Russel; switching off the coastline rule fixed most of
   that. Channel speed-ups are exactly what the mass equation would teach it, and

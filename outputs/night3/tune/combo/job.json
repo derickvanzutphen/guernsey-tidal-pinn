@@ -1,0 +1,22 @@
+{
+  "stage": "tune",
+  "name": "combo",
+  "dir": "outputs/night3/tune/combo",
+  "config": {
+    "w_data": 10.0,
+    "drag": 0.0035,
+    "mass_group": 4,
+    "w_mass": 3e-05,
+    "w_smooth_h": 100.0,
+    "w_smooth_uv": 0.3,
+    "w_amp": 0.1,
+    "w_prior": 0.1,
+    "layout": "random:25:0",
+    "region": "channel",
+    "gauge_data": "model",
+    "seed": 0,
+    "log_every": 500,
+    "threads": 8
+  },
+  "heldout_from": null
+}

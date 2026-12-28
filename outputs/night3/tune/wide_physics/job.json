@@ -1,0 +1,16 @@
+{
+  "stage": "tune",
+  "name": "wide_physics",
+  "dir": "outputs/night3/tune/wide_physics",
+  "config": {
+    "physics_region": "wide",
+    "n_colloc": 3000,
+    "layout": "random:25:0",
+    "region": "channel",
+    "gauge_data": "model",
+    "seed": 0,
+    "log_every": 500,
+    "threads": 4
+  },
+  "heldout_from": null
+}

@@ -1,0 +1,15 @@
+[PINN] region=channel layout=random:25:0 gauges=25 gauge_data=model train hours=6552 steps=6000 colloc=2048
+  step      0 total=1.052e+01 gauge_rmse= 186.2 cm  [     0 s]
+  step    500 total=9.645e-02 gauge_rmse=  15.4 cm mass=3.439e+02 mom=3.282e-01  [   160 s]
+  step   1000 total=7.446e-02 gauge_rmse=  15.1 cm mass=1.276e+02 mom=3.755e-02  [   575 s]
+  step   1500 total=7.278e-02 gauge_rmse=  15.1 cm mass=8.734e+01 mom=2.262e-02  [   992 s]
+  step   2000 total=7.197e-02 gauge_rmse=  15.1 cm mass=1.003e+02 mom=1.666e-02  [  1408 s]
+  step   2500 total=7.127e-02 gauge_rmse=  15.1 cm mass=7.695e+01 mom=1.311e-02  [  1826 s]
+  step   3000 total=7.084e-02 gauge_rmse=  15.1 cm mass=5.843e+01 mom=1.096e-02  [  2241 s]
+  step   3500 total=7.052e-02 gauge_rmse=  15.1 cm mass=5.136e+01 mom=8.548e-03  [  2657 s]
+  step   4000 total=7.040e-02 gauge_rmse=  15.1 cm mass=5.009e+01 mom=7.749e-03  [  3075 s]
+  step   4500 total=7.011e-02 gauge_rmse=  15.1 cm mass=4.955e+01 mom=5.034e-03  [  3492 s]
+  step   5000 total=6.998e-02 gauge_rmse=  15.1 cm mass=4.376e+01 mom=4.444e-03  [  3909 s]
+  step   5500 total=7.000e-02 gauge_rmse=  15.1 cm mass=4.417e+01 mom=4.560e-03  [  4325 s]
+  step   5999 total=6.995e-02 gauge_rmse=  15.1 cm mass=4.774e+01 mom=3.774e-03  [  4743 s]
+saved outputs/night3/final/random-25-s0_seed1/model.pt

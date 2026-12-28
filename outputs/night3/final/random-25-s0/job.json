@@ -1,0 +1,15 @@
+{
+  "stage": "final",
+  "name": "random-25-s0",
+  "dir": "outputs/night3/final/random-25-s0",
+  "config": {
+    "w_data": 10.0,
+    "layout": "random:25:0",
+    "region": "channel",
+    "gauge_data": "model",
+    "seed": 0,
+    "log_every": 500,
+    "threads": 4
+  },
+  "heldout_from": null
+}

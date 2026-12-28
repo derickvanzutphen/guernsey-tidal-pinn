@@ -86,6 +86,8 @@ ROUNDS = {
               "longer": {"steps": 12000},                  # physics loss still falling at 6,000
           }},
 }
+# TrainConfig defaults as they were during those rounds, where they have changed since
+OLD_DEFAULTS = {"w_data": 1.0}
 CURRENT_ROUND = "3"
 R = ROUNDS[CURRENT_ROUND]
 NOISE = R["noise"]
@@ -177,7 +179,7 @@ def tag(spec: str) -> str:
 # ----------------------------------------------------------------------------------
 def make_job(stage: str, name: str, changes: dict, layout: str, region: str = "channel",
              gauge_data: str = "model", seed: int = 0, heldout_from: str | None = None) -> dict:
-    cfg = {**R["base"], **changes, "layout": layout, "region": region, "gauge_data": gauge_data, "seed": seed,
+    cfg = {**OLD_DEFAULTS, **R["base"], **changes, "layout": layout, "region": region, "gauge_data": gauge_data, "seed": seed,
            "log_every": 500}
     if QUICK:
         cfg.update(QUICK)
@@ -191,7 +193,7 @@ def result_of(job: dict) -> dict | None:
     d = Path(job["dir"])
     if not (d / "result.json").exists() or not (d / "job.json").exists():
         return None
-    same = lambda c: {k: v for k, v in c.items() if k != "threads"}          # noqa: E731
+    same = lambda c: {k: v for k, v in {**OLD_DEFAULTS, **c}.items() if k != "threads"}          # noqa: E731
     if same(json.loads((d / "job.json").read_text())["config"]) != same(job["config"]):
         return None                                      # same name, different settings: rerun
     return json.loads((d / "result.json").read_text())

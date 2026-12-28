@@ -22,3 +22,11 @@ Current error = RMS of the velocity-vector error (m/s); peak = 99th-percentile s
 | night: balance | w_mom=0.1, w_coast=0.0, steps=6000, balance=gradnorm | 0.302 | 0.212 | 1.51 | 1.73 | 2.95 | 2.23 |
 | night: multiscale (CHOSEN) | w_mom=0.1, w_coast=0.0, steps=6000, fourier_sigma2=5.0 | 0.257 | 0.184 | 1.46 | 1.66 | 2.91 | 2.18 |
 | night: combo | w_mom=0.1, w_coast=0.0, steps=6000, adapt_frac=1.0, adapt_k=1.0, adapt_c=1.0, adapt_pool=32768, adapt_every=250, fourier_sigma2=5.0 | 0.258 | 0.186 | 1.42 | 1.66 | 2.82 | 2.21 |
+| round 3: solver_physics | w_mom=0.1, w_coast=0.0, steps=6000, fourier_sigma2=5.0, drag=0.0035, mass_group=4, w_mass=3e-05 | 0.264 | 0.198 | 1.42 | 1.63 | 2.60 | 1.95 |
+| round 3: solver_smoothness | w_mom=0.1, w_coast=0.0, steps=6000, fourier_sigma2=5.0, w_smooth_h=100.0, w_smooth_uv=0.3, w_amp=0.1 | 0.288 | 0.211 | 1.16 | 1.34 | 2.38 | 1.79 |
+| round 3: trust_gauges (CHOSEN) | w_mom=0.1, w_coast=0.0, steps=6000, fourier_sigma2=5.0, w_data=10.0 | 0.237 | 0.169 | 1.49 | 1.70 | 2.95 | 2.34 |
+| round 3: all_lessons | w_mom=0.1, w_coast=0.0, steps=6000, fourier_sigma2=5.0, drag=0.0035, mass_group=4, w_mass=3e-05, w_smooth_h=100.0, w_smooth_uv=0.3, w_amp=0.1, w_data=10.0 | 0.258 | 0.190 | 1.27 | 1.47 | 2.60 | 1.96 |
+| round 3: lessons_plus_solver | w_mom=0.1, w_coast=0.0, steps=6000, fourier_sigma2=5.0, drag=0.0035, mass_group=4, w_mass=3e-05, w_smooth_h=100.0, w_smooth_uv=0.3, w_amp=0.1, w_data=10.0, w_prior=0.1 | 0.244 | 0.178 | 1.53 | 1.64 | 2.83 | 2.20 |
+| round 3: wide_physics | w_mom=0.1, w_coast=0.0, steps=6000, fourier_sigma2=5.0, physics_region=wide, n_colloc=3000 | 0.275 | 0.195 | 1.46 | 1.66 | 2.69 | 2.24 |
+| round 3: longer | w_mom=0.1, w_coast=0.0, steps=12000, fourier_sigma2=5.0 | 0.270 | 0.188 | 1.65 | 1.77 | 2.96 | 2.28 |
+| round 3: combo | w_mom=0.1, w_coast=0.0, steps=6000, fourier_sigma2=5.0, w_data=10.0, drag=0.0035, mass_group=4, w_mass=3e-05, w_smooth_h=100.0, w_smooth_uv=0.3, w_amp=0.1, w_prior=0.1 | 0.244 | 0.178 | 1.53 | 1.64 | 2.83 | 2.20 |

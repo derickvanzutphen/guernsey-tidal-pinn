@@ -64,11 +64,11 @@
   "variational inverse (grid solver)": {
     "h_rmse_ungauged_m": 0.19189620727639226,
     "h_rmse_at_gauges_m": 0.18488944234436716,
-    "u_rmse_ms": 0.24289718972743515,
-    "v_rmse_ms": 0.21938498876424567,
-    "vector_rmse_ms": 0.32730538961736305,
-    "speed_rmse_ms": 0.2375815880652834,
-    "relative_vector_error": 0.39226370229975815,
+    "u_rmse_ms": 0.2428971897274305,
+    "v_rmse_ms": 0.2193849887642384,
+    "vector_rmse_ms": 0.3273053896173547,
+    "speed_rmse_ms": 0.2375815880652975,
+    "relative_vector_error": 0.3922637022997482,
     "sites": {
       "Little Russel": {
         "peak_speed_true_ms": 1.8773430229520252,
@@ -93,64 +93,64 @@
     }
   },
   "PINN (physics-informed)": {
-    "h_rmse_ungauged_m": 0.19563071149587757,
-    "h_rmse_at_gauges_m": 0.18525509436285173,
-    "u_rmse_ms": 0.28256477136076036,
-    "v_rmse_ms": 0.2647833558589234,
-    "vector_rmse_ms": 0.3872377506830552,
-    "speed_rmse_ms": 0.2857580226587997,
-    "relative_vector_error": 0.4640904750476126,
+    "h_rmse_ungauged_m": 0.19407038375298885,
+    "h_rmse_at_gauges_m": 0.1849046654805106,
+    "u_rmse_ms": 0.2748494865696104,
+    "v_rmse_ms": 0.24740391695369285,
+    "vector_rmse_ms": 0.3697985105318952,
+    "speed_rmse_ms": 0.27163083631522,
+    "relative_vector_error": 0.44319017482650763,
     "sites": {
       "Little Russel": {
         "peak_speed_true_ms": 1.8773430229520252,
-        "peak_speed_pred_ms": 1.5620367190655315,
-        "mean_cubed_speed_error_pct": -31.134879454734886
+        "peak_speed_pred_ms": 1.5457292215104452,
+        "mean_cubed_speed_error_pct": -34.5197546079855
       },
       "Big Russel": {
         "peak_speed_true_ms": 2.376470102996297,
-        "peak_speed_pred_ms": 1.864572211520026,
-        "mean_cubed_speed_error_pct": -54.61064962560281
+        "peak_speed_pred_ms": 1.817471567425727,
+        "mean_cubed_speed_error_pct": -56.28601042807215
       },
       "Alderney Race": {
         "peak_speed_true_ms": 3.459463710490721,
-        "peak_speed_pred_ms": 1.8518582387772866,
-        "mean_cubed_speed_error_pct": -87.87463981794993
+        "peak_speed_pred_ms": 1.8586588733554015,
+        "mean_cubed_speed_error_pct": -87.22402958934754
       },
       "The Swinge": {
         "peak_speed_true_ms": 3.3011682759235583,
-        "peak_speed_pred_ms": 1.6435819066066792,
-        "mean_cubed_speed_error_pct": -89.1109363526586
+        "peak_speed_pred_ms": 1.7081487075477162,
+        "mean_cubed_speed_error_pct": -87.58575286593332
       }
     }
   },
   "hybrid (mean of PINN and grid solver)": {
-    "h_rmse_ungauged_m": 0.1927476402118854,
-    "h_rmse_at_gauges_m": 0.18497199952625648,
-    "u_rmse_ms": 0.25308372275428176,
-    "v_rmse_ms": 0.2272106932081667,
-    "vector_rmse_ms": 0.34011184900162156,
-    "speed_rmse_ms": 0.2535373884043249,
-    "relative_vector_error": 0.4076117818938445,
+    "h_rmse_ungauged_m": 0.19228738831676825,
+    "h_rmse_at_gauges_m": 0.18489445200244728,
+    "u_rmse_ms": 0.2504776228214897,
+    "v_rmse_ms": 0.2213965896434952,
+    "vector_rmse_ms": 0.33429850349661255,
+    "speed_rmse_ms": 0.24776772736101044,
+    "relative_vector_error": 0.4006446970156873,
     "sites": {
       "Little Russel": {
         "peak_speed_true_ms": 1.8773430229520252,
-        "peak_speed_pred_ms": 1.651784214348087,
-        "mean_cubed_speed_error_pct": -23.067483398450694
+        "peak_speed_pred_ms": 1.6423888297095106,
+        "mean_cubed_speed_error_pct": -24.55902547990726
       },
       "Big Russel": {
         "peak_speed_true_ms": 2.376470102996297,
-        "peak_speed_pred_ms": 1.887391927969109,
-        "mean_cubed_speed_error_pct": -54.247140283622606
+        "peak_speed_pred_ms": 1.868976231109202,
+        "mean_cubed_speed_error_pct": -55.02609917928368
       },
       "Alderney Race": {
         "peak_speed_true_ms": 3.459463710490721,
-        "peak_speed_pred_ms": 1.9672625280309797,
-        "mean_cubed_speed_error_pct": -84.9200376890145
+        "peak_speed_pred_ms": 1.970105802018175,
+        "mean_cubed_speed_error_pct": -84.3974161112863
       },
       "The Swinge": {
         "peak_speed_true_ms": 3.3011682759235583,
-        "peak_speed_pred_ms": 1.6920305362632952,
-        "mean_cubed_speed_error_pct": -87.45870724822868
+        "peak_speed_pred_ms": 1.7288430414636524,
+        "mean_cubed_speed_error_pct": -86.52570846862486
       }
     }
   }
