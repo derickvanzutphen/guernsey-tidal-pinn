@@ -38,6 +38,12 @@ python tools/fetch_coastline.py                              # a real coastline 
 python 05_make_figures.py --layout random:25:0
 ```
 
+**Predict any date** once steps 00 and 01 are done. No training is needed: without a trained network it uses the grid solver.
+
+```bash
+python predict.py 2027-03-15 --at 58.72 -3.10      # your own lat lon
+```
+
 Results go to `outputs/my_coast/`, never over the published ones. **Start with step 02**: the
 grid solver gives you a current map in under a minute, before you train anything.
 

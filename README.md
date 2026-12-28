@@ -369,6 +369,21 @@ Channel Islands and **no tuning**: with 25 gauges the grid solver has a current 
 the simple method and 0.79 for no current at all. That is a harder place (peaks above 6 m/s), and
 the error is clearly larger than at home, as you would expect.
 
+## Predict any date
+
+No account, download or training needed: the finished tide constants are in the repository.
+
+```bash
+git clone https://github.com/derickvanzutphen/guernsey-tidal-pinn
+cd guernsey-tidal-pinn
+pip install numpy
+python predict.py 2027-03-15                   # sea level and channel currents, hour by hour
+python predict.py 2027-03-15 --at 49.47 -2.52  # any spot on the map
+```
+
+Times are UTC. It predicts the tide only, not the weather, and the fastest channel currents read too
+low. Do not navigate with it.
+
 ## Run it
 
 ```bash
